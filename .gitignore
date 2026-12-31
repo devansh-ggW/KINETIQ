@@ -1,0 +1,4 @@
+node_modules/
+.kinetiq/
+*.log
+.env

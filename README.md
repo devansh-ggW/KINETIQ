@@ -29,7 +29,7 @@ npm run typecheck
 npm run test:interop
 ```
 
-`test:interop` uses the official MCP TypeScript v2 client as an independent client. It tests protocol-era discovery, tool discovery and invocation, resource listing/reading, and prompt listing/retrieval. See [the verification guide](docs/CLIENT_VERIFICATION.md).
+`test:interop` uses the official MCP TypeScript v2 client as an independent client. The Phase 2 GitHub Actions workflow runs unit tests, type checking, starts KINETIQ, and executes this interoperability test on Node 24. It tests protocol-era discovery, tool discovery and invocation, resource listing/reading, and prompt listing/retrieval. See [the verification guide](docs/CLIENT_VERIFICATION.md).
 
 ## OpenCode MCP configuration
 
