@@ -1,46 +1,36 @@
 # Independent MCP client verification
 
-Phase 2 is not complete until an independently maintained MCP client can discover and invoke a KINETIQ tool.
+The Phase 2 gateway verification uses the official MCP TypeScript v2 client. Phase 3 extends the same test to prove that requests carry valid authentication.
 
-## Official TypeScript SDK smoke test
-
-This repository pins the official MCP TypeScript v2 client as a development dependency. It uses automatic protocol-era negotiation so the client detects the 2026-07-28 per-request metadata protocol rather than assuming the older `initialize` handshake.
+## Run the official SDK smoke test
 
 1. Use Node.js 22.18 or newer.
-2. Install the development dependencies:
+2. Install development dependencies with `npm install`.
+3. Generate a token with `npm run auth:generate` and place it in `KINETIQ_AUTH_TOKEN` in the environment for both processes.
+4. Start KINETIQ with `npm start`.
+5. In another terminal run `npm run test:interop` with the same token in its environment.
 
-   ```sh
-   npm install
-   ```
+The script connects through Streamable HTTP, verifies modern protocol negotiation, lists tools, invokes `kinetiq_ping`, lists and reads the server-info resource, and lists and retrieves the connection-test prompt. A missing token or failed assertion exits non-zero.
 
-3. Start KINETIQ in one terminal:
+## Authentication-specific checks
 
-   ```sh
-   npm start
-   ```
+The automated HTTP suite verifies:
 
-4. In a second terminal, run the independent client test:
+- KINETIQ refuses to start without a 32-character token.
+- Missing, malformed and incorrect `Authorization` headers receive HTTP 401.
+- Unauthorized requests are rejected before malformed request bodies are parsed.
+- A valid bearer token allows MCP protocol operations.
+- `/healthz` remains readable without a token and returns no sensitive configuration.
+- The verifier compares fixed-size SHA-256 digests with `timingSafeEqual`.
 
-   ```sh
-   npm run test:interop
-   ```
+The GitHub Actions workflow runs unit tests, type checking, starts the server with a CI-only token, and runs the official SDK client with that same token.
 
-The script connects through Streamable HTTP, verifies the modern protocol era, lists tools, invokes `kinetiq_ping`, lists and reads the server-info resource, and lists and retrieves the connection-test prompt. It exits non-zero on any failed assertion.
+## Important scope boundary
 
-To test another local endpoint, set `KINETIQ_MCP_URL` before running the command.
-
-## What counts as completion
-
-- The SDK reports `modern` after connection.
-- `kinetiq_ping` appears in `tools/list`.
-- Calling `kinetiq_ping` returns the supplied message and server version in `structuredContent`.
-- The server-info resource can be listed and read.
-- The connection-test prompt can be listed and retrieved.
-
-A unit test or a hand-written HTTP request does not replace this test. Record the SDK version, Node version, command output, and date in `docs/BUILD_PROGRESS.md` after the external client test succeeds.
+The current mechanism is static bearer-token authentication. It is not an OAuth 2.1 authorization server and does not implement Protected Resource Metadata, authorization-server discovery, PKCE sign-in, consent, or refresh-token rotation. Direct host binding remains restricted to loopback and TLS is not implemented. Do not deploy this listener publicly.
 
 ## Protocol references
 
-- [MCP 2026-07-28 versioning and compatibility](https://modelcontextprotocol.io/specification/2026-07-28/basic/versioning)
-- [MCP 2026-07-28 Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
+- [MCP Streamable HTTP](https://modelcontextprotocol.io/specification/2026-07-28/basic/transports/streamable-http)
 - [Official TypeScript SDK client connection guide](https://ts.sdk.modelcontextprotocol.io/v2/clients/connect.html)
+- [Official TypeScript SDK request header options](https://ts.sdk.modelcontextprotocol.io/v2/migration/upgrade-to-v2)

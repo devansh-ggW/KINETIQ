@@ -8,6 +8,7 @@ export interface Config {
   allowedOrigins: string[];
   maxBodyBytes: number;
   toolTimeoutMs: number;
+  authToken: string;
 }
 
 const LOOPBACK = ['127.0.0.1', '::1', 'localhost'];
@@ -23,9 +24,13 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     return n;
   };
   const host = env.KINETIQ_HOST || '127.0.0.1';
-  // There is no authentication yet, so never expose the server to the network.
+  // Authentication is configured, but direct network binding remains disabled until TLS deployment is supported.
   if (!LOOPBACK.includes(host)) {
-    throw new KinetiqError('config', 'KINETIQ_HOST must be loopback until authentication exists');
+    throw new KinetiqError('config', 'KINETIQ_HOST must be loopback; direct network binding is not supported');
+  }
+  const authToken = env.KINETIQ_AUTH_TOKEN ?? '';
+  if (authToken.length < 32) {
+    throw new KinetiqError('config', 'KINETIQ_AUTH_TOKEN is required and must contain at least 32 characters; run npm run auth:generate');
   }
   const logLevel = (env.KINETIQ_LOG_LEVEL || 'info') as LogLevel;
   if (!LOG_LEVELS.includes(logLevel)) {
@@ -38,5 +43,6 @@ export function loadConfig(env: Record<string, string | undefined>): Config {
     allowedOrigins: (env.KINETIQ_ALLOWED_ORIGINS ?? '').split(',').map((s) => s.trim()).filter(Boolean),
     maxBodyBytes: int('KINETIQ_MAX_BODY_BYTES', 1_048_576, 1024, 16_777_216),
     toolTimeoutMs: int('KINETIQ_TOOL_TIMEOUT_MS', 30_000, 1, 600_000),
+    authToken,
   };
 }

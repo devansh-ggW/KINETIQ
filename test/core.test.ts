@@ -4,17 +4,32 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadConfig } from '../src/core/config.ts';
+import { StaticBearerTokenVerifier } from '../src/core/auth.ts';
 import { createLogger } from '../src/core/logger.ts';
 import { Registry } from '../src/core/registry.ts';
 import { FileStore } from '../src/core/store.ts';
 import { validate, type Schema } from '../src/core/validate.ts';
 
+const TEST_TOKEN = 'test-only-kinetiq-token-00000000000000000000';
+const testEnv = { KINETIQ_AUTH_TOKEN: TEST_TOKEN };
+
 test('config: defaults and rejections', () => {
-  assert.equal(loadConfig({}).port, 3333);
-  assert.equal(loadConfig({}).host, '127.0.0.1');
-  assert.throws(() => loadConfig({ KINETIQ_HOST: '0.0.0.0' }), /loopback/);
-  assert.throws(() => loadConfig({ KINETIQ_PORT: 'abc' }), /KINETIQ_PORT/);
-  assert.throws(() => loadConfig({ KINETIQ_LOG_LEVEL: 'loud' }), /LOG_LEVEL/);
+  assert.equal(loadConfig(testEnv).port, 3333);
+  assert.equal(loadConfig(testEnv).host, '127.0.0.1');
+  assert.equal(loadConfig(testEnv).authToken, TEST_TOKEN);
+  assert.throws(() => loadConfig({}), /KINETIQ_AUTH_TOKEN/);
+  assert.throws(() => loadConfig({ KINETIQ_AUTH_TOKEN: 'short' }), /at least 32/);
+  assert.throws(() => loadConfig({ ...testEnv, KINETIQ_HOST: '0.0.0.0' }), /loopback/);
+  assert.throws(() => loadConfig({ ...testEnv, KINETIQ_PORT: 'abc' }), /KINETIQ_PORT/);
+  assert.throws(() => loadConfig({ ...testEnv, KINETIQ_LOG_LEVEL: 'loud' }), /LOG_LEVEL/);
+});
+
+test('bearer verifier rejects malformed and incorrect credentials', () => {
+  const verifier = new StaticBearerTokenVerifier(TEST_TOKEN);
+  assert.equal(verifier.verifyAuthorization(undefined), false);
+  assert.equal(verifier.verifyAuthorization('Basic abc'), false);
+  assert.equal(verifier.verifyAuthorization(`Bearer ${TEST_TOKEN.slice(0, -1)}x`), false);
+  assert.equal(verifier.verifyAuthorization(`bearer ${TEST_TOKEN}`), true);
 });
 
 test('logger filters by level', () => {

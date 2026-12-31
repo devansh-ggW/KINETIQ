@@ -1,4 +1,4 @@
-name: Phase 2 MCP gateway verification
+name: KINETIQ gateway and authentication verification
 
 on:
   push:
@@ -23,6 +23,8 @@ jobs:
       - name: Type check
         run: npm run typecheck
       - name: Start KINETIQ
+        env:
+          KINETIQ_AUTH_TOKEN: ci-only-token-not-for-production-000000000000
         run: |
           npm start > kinetiq.log 2>&1 &
           echo $! > kinetiq.pid
@@ -35,6 +37,8 @@ jobs:
           cat kinetiq.log
           exit 1
       - name: Independent official MCP SDK interoperability test
+        env:
+          KINETIQ_AUTH_TOKEN: ci-only-token-not-for-production-000000000000
         run: npm run test:interop
       - name: Stop KINETIQ
         if: always()

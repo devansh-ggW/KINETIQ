@@ -4,24 +4,38 @@ Model-agnostic execution-intelligence infrastructure for AI development, exposed
 
 ## Current build status
 
-**Current phase: Phase 2 — MCP gateway (verification in progress).**
+**Current phase: Phase 3 — Authentication (implementation and verification in progress).**
 
-The core and local Streamable HTTP gateway are implemented. Local regression tests pass. Phase 2 is not complete until the independent official MCP TypeScript SDK client can connect, discover the server's capabilities, list and invoke `kinetiq_ping`, and read the provided resource and prompt.
+Phases 0–2 are complete. The MCP gateway passed the independent official MCP TypeScript SDK test in GitHub Actions on Node 24. Phase 3 adds mandatory bearer-token authentication to the MCP HTTP endpoint, credential generation, and rejection tests. It does not yet provide an OAuth authorization server or one-click OAuth sign-in.
 
-See [build progress](docs/BUILD_PROGRESS.md), [architecture](docs/ARCHITECTURE.md), and [independent client verification](docs/CLIENT_VERIFICATION.md).
+See [build progress](docs/BUILD_PROGRESS.md), [architecture](docs/ARCHITECTURE.md), [protocol review](docs/PROTOCOL_REVIEW.md), and [client verification](docs/CLIENT_VERIFICATION.md).
 
-## Run locally
+## Requirements
 
-Requires Node.js >= 22.18.
+- Node.js >= 22.18.
+- Install the pinned development tools once with `npm install`.
+- A KINETIQ bearer token of at least 32 characters.
+
+Generate a cryptographically random token:
 
 ```sh
-npm install
-npm start
+npm run auth:generate
 ```
 
-KINETIQ listens on `http://127.0.0.1:3333/mcp` by default. Health check: `http://127.0.0.1:3333/healthz`.
+The command prints a token once and does not save it. Set it in your environment before starting KINETIQ. In PowerShell, for the current terminal:
 
-In a second terminal:
+```powershell
+$env:KINETIQ_AUTH_TOKEN = "paste-the-generated-token-here"
+npm.cmd start
+```
+
+For a persistent Windows user environment variable, use the Windows Environment Variables settings and reopen terminals/OpenCode afterwards. Do not commit the token or paste it into shared logs.
+
+KINETIQ listens on `http://127.0.0.1:3333/mcp` by default. The unauthenticated health endpoint is `http://127.0.0.1:3333/healthz`.
+
+## Tests
+
+In a second terminal where the same `KINETIQ_AUTH_TOKEN` is set:
 
 ```sh
 npm test
@@ -29,18 +43,33 @@ npm run typecheck
 npm run test:interop
 ```
 
-`test:interop` uses the official MCP TypeScript v2 client as an independent client. The Phase 2 GitHub Actions workflow runs unit tests, type checking, starts KINETIQ, and executes this interoperability test on Node 24. It tests protocol-era discovery, tool discovery and invocation, resource listing/reading, and prompt listing/retrieval. See [the verification guide](docs/CLIENT_VERIFICATION.md).
+The official MCP TypeScript v2 client test uses the bearer token, negotiates the protocol, discovers and invokes `kinetiq_ping`, and reads the server-info resource and connection-test prompt. GitHub Actions runs these checks on Node 24 for every push and pull request to `main`.
 
 ## OpenCode MCP configuration
 
-Use the endpoint `http://127.0.0.1:3333/mcp` as a remote MCP server while KINETIQ is running. The server is loopback-only at this stage.
+Add the bearer header to the existing remote KINETIQ entry. Keep the current URL and your existing MCP settings:
+
+```json
+{
+  "type": "remote",
+  "url": "http://127.0.0.1:3333/mcp",
+  "oauth": false,
+  "headers": {
+    "Authorization": "Bearer {env:KINETIQ_AUTH_TOKEN}"
+  },
+  "codemode": false
+}
+```
+
+OpenCode's current MCP configuration supports environment-variable substitution in remote headers. Set `KINETIQ_AUTH_TOKEN` in the environment used to launch OpenCode. The header-based token is not OAuth; `oauth: false` is intentional for this bearer-token mode.
 
 ## Configuration
 
-- `KINETIQ_HOST` — loopback host only.
-- `KINETIQ_PORT` — HTTP port.
+- `KINETIQ_AUTH_TOKEN` — required bearer credential; minimum 32 characters.
+- `KINETIQ_HOST` — loopback only; direct network binding is intentionally disabled.
+- `KINETIQ_PORT` — HTTP port (default `3333`).
 - `KINETIQ_LOG_LEVEL` — log verbosity.
-- `KINETIQ_ALLOWED_ORIGINS` — comma-separated allowed origins.
+- `KINETIQ_ALLOWED_ORIGINS` — comma-separated allowed browser origins.
 - `KINETIQ_MAX_BODY_BYTES` — request body limit.
 - `KINETIQ_TOOL_TIMEOUT_MS` — tool execution timeout.
 
@@ -50,9 +79,9 @@ Use the endpoint `http://127.0.0.1:3333/mcp` as a remote MCP server while KINETI
 |---|---|---|
 | 0 — Inspection and plan | Complete | Repository inspection and build plan |
 | 1 — Core foundations | Complete | Configuration, validation, registry, storage, errors, logging |
-| 2 — MCP gateway | **In progress** | Independent maintained-client verification; remaining protocol gaps are tracked in `docs/PROTOCOL_REVIEW.md` |
-| 3 — Authentication | Not started | Authenticated requests and rejection of unauthorized access |
-| 4 — Skills | Not started | Skill registration, discovery, retrieval and compatibility |
+| 2 — MCP gateway | Complete | Streamable HTTP gateway and independent official-client verification |
+| 3 — Authentication | **In progress** | Bearer-token authentication, token generation, unauthorized-request rejection; OAuth 2.1 provider/discovery remains future work |
+| 4 — Skill engine | Not started | Skill registration, discovery, retrieval and compatibility |
 | 5 — Orchestration | Not started | Task decomposition, dependencies, state transitions and recovery |
 | 6 — Project context | Not started | Project indexing and relevant context retrieval |
 | 7 — Execution adapters | Not started | Adapter contracts and Roblox Studio operations |
@@ -61,8 +90,10 @@ Use the endpoint `http://127.0.0.1:3333/mcp` as a remote MCP server while KINETI
 | 10 — Integration | Not started | End-to-end platform integration and reliability |
 | 11 — Documentation and deployment | Not started | Reproducible setup, deployment and operational guides |
 
-## Current limitations
+## Security boundary and limitations
 
-- No authentication: bind is restricted to loopback; do not expose this server to a network.
-- JSON response path only; request-scoped SSE streaming is not implemented.
-- No subscriptions or pagination yet.
+- MCP requests require `Authorization: Bearer <token>`. The token is hashed with SHA-256 and compared using a constant-time digest comparison; the raw expected token is not retained by the verifier.
+- `/healthz` is intentionally unauthenticated and returns only process health.
+- Direct network binding remains disabled. The current HTTP server is loopback-only and does not terminate TLS. Do not expose it through a public tunnel or reverse proxy.
+- This is static bearer-token authentication, not a full OAuth 2.1 authorization server/resource-metadata implementation. OAuth discovery, PKCE sign-in, refresh-token lifecycle and hosted identity-provider integration remain unimplemented.
+- JSON response path only; request-scoped SSE streaming is not implemented. Subscriptions and pagination are also not implemented.

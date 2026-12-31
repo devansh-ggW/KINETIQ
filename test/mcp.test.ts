@@ -9,11 +9,12 @@ import { createLogger } from '../src/core/logger.ts';
 import { Registry } from '../src/core/registry.ts';
 import { createHttpServer } from '../src/mcp/http.ts';
 
+const TEST_TOKEN = 'test-only-kinetiq-token-00000000000000000000';
 let server: Server;
 let port: number;
 
 before(async () => {
-  const config = loadConfig({ KINETIQ_PORT: '0', KINETIQ_MAX_BODY_BYTES: '4096' });
+  const config = loadConfig({ KINETIQ_AUTH_TOKEN: TEST_TOKEN, KINETIQ_PORT: '0', KINETIQ_MAX_BODY_BYTES: '4096' });
   const registry = new Registry();
   registerBuiltins(registry);
   registry.addTool({ name: 'slow', description: 'never ends', inputSchema: { type: 'object' }, handler: () => new Promise(() => {}) });
@@ -25,12 +26,12 @@ before(async () => {
 after(() => new Promise((done) => server.close(done)));
 
 function http(body: string, headers: Record<string, string> = {}, method = 'POST', path = '/mcp') {
-  return new Promise<{ status: number; body: any }>((resolve, reject) => {
-    const all = { 'content-type': 'application/json', accept: 'application/json, text/event-stream', ...headers };
+  return new Promise<{ status: number; body: any; headers: import('node:http').IncomingHttpHeaders }>((resolve, reject) => {
+    const all = { 'content-type': 'application/json', accept: 'application/json, text/event-stream', authorization: `Bearer ${TEST_TOKEN}`, ...headers };
     const req = request({ host: '127.0.0.1', port, path, method, headers: all }, (res) => {
       let data = '';
       res.on('data', (c) => (data += c));
-      res.on('end', () => resolve({ status: res.statusCode!, body: data ? JSON.parse(data) : undefined }));
+      res.on('end', () => resolve({ status: res.statusCode!, body: data ? JSON.parse(data) : undefined, headers: res.headers }));
     });
     req.on('error', reject);
     req.end(body);
@@ -94,6 +95,18 @@ test('tool failures are reported without leaking detail', async () => {
   assert.doesNotMatch(JSON.stringify(boom.body), /secret/);
 });
 
+test('authentication is required for MCP but not health checks', async () => {
+  const missing = await http('{malformed-json', { authorization: '' });
+  assert.equal(missing.status, 401);
+  assert.equal(missing.body.error, 'unauthorized');
+  assert.match(missing.headers?.['www-authenticate'] ?? '', /Bearer/);
+  assert.equal((await http('{}', { authorization: 'Basic bad' })).status, 401);
+  assert.equal((await http('{}', { authorization: 'Bearer wrong-token' })).status, 401);
+  assert.equal((await http('{}', { authorization: `Bearer ${TEST_TOKEN}`, origin: 'https://evil.example' })).status, 403);
+  const valid = await http(JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }));
+  assert.equal(valid.status, 200);
+});
+
 test('transport guards', async () => {
   assert.equal((await http('{}', { origin: 'https://evil.example' })).status, 403);
   assert.equal((await http('{}', { host: 'evil.example' })).status, 403);
@@ -103,5 +116,5 @@ test('transport guards', async () => {
   assert.equal((await http('{}', { accept: 'application/json, text/event-stream;q=0' })).status, 406);
   assert.equal((await http('{}', { 'content-type': 'application/jsonx' })).status, 415);
   assert.equal((await http(JSON.stringify('x'.repeat(5000)))).status, 413);
-  assert.equal((await http('', {}, 'GET', '/healthz')).status, 200);
+  assert.equal((await http('', { authorization: '' }, 'GET', '/healthz')).status, 200);
 });

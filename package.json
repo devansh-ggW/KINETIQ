@@ -10,7 +10,8 @@
     "start": "node src/main.ts",
     "test": "node --test test/*.test.ts",
     "typecheck": "tsc -p .",
-    "test:interop": "node scripts/mcp-sdk-smoke.mjs"
+    "test:interop": "node scripts/mcp-sdk-smoke.mjs",
+    "auth:generate": "node scripts/generate-auth-token.mjs"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",

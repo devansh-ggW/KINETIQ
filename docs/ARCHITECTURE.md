@@ -4,27 +4,31 @@ Modular monolith. Dependencies point inward: `main -> mcp -> core`.
 
 | Module | Role |
 |---|---|
-| `src/core` | config, errors, logging, input validation, capability registry, state store |
-| `src/mcp` | protocol handling and Streamable HTTP transport |
+| `src/core` | config, errors, logging, auth verifier, input validation, capability registry, state store |
+| `src/mcp` | protocol handling and Streamable HTTP transport; bearer gate before MCP body parsing |
 | `src/main.ts` | wiring and startup |
 | `src/builtins.ts` | connection test tool, server-info resource and connection-test prompt |
-| `scripts/mcp-sdk-smoke.mjs` | independent interoperability check using the official MCP TypeScript client (development only) |
+| `scripts/mcp-sdk-smoke.mjs` | independent interoperability check using official MCP TypeScript client (development only) |
+| `scripts/generate-auth-token.mjs` | cryptographically random bearer token generation; prints once and does not persist it |
 
-Later phases add modules that register capabilities in the registry; the gateway does not change per feature. Engine-specific code will stay inside adapters.
+Later phases add modules that register capabilities in the registry; the gateway does not change per feature. Engine-specific code stays inside adapters.
 
 ## Security posture
 
-No authentication until Phase 3, so the server refuses to bind to anything but loopback. Origin is validated to block DNS rebinding. Do not expose the server to a network before authentication is implemented and tested.
+Every `POST /mcp` request requires `Authorization: Bearer <token>`. `KINETIQ_AUTH_TOKEN` is required at startup and must be at least 32 characters. The server-side verifier stores a SHA-256 digest and compares candidate digests using `timingSafeEqual`. The token generator uses Node's cryptographically secure random bytes and does not write the secret to disk. `/healthz` remains unauthenticated and reveals only process health.
+
+The HTTP listener still refuses non-loopback binding. KINETIQ does not terminate TLS. Do not expose this server outside the local machine. This phase supplies static bearer authentication, not OAuth 2.1 authorization-server discovery, PKCE sign-in, refresh-token management, or a hosted identity provider.
 
 ## Core interfaces
 
 - `Registry`: `addTool`, `addResource`, `addPrompt`. Duplicate names and unsupported schema keywords throw.
-- `Schema`/`validate`: the enforced JSON Schema subset.
+- `Schema`/`validate`: enforced JSON Schema subset.
 - `FileStore<T>`: atomic JSON documents, single process.
-- `KinetiqError`: its message is client-safe; other errors are logged and replaced.
+- `AccessTokenVerifier`: HTTP-layer bearer credential verification seam; current implementation is `StaticBearerTokenVerifier`.
+- `KinetiqError`: expected client-safe failure; unexpected errors are logged and replaced.
 
 ## MCP gateway
 
-Stateless Streamable HTTP, one `POST /mcp` endpoint, JSON responses. The gateway supports the modern 2026-07-28 per-request metadata model and legacy 2025-11-25 / 2025-06-18 initialize-based clients. It does not issue protocol sessions. JSON-only replies, no subscriptions and no pagination are current limitations.
+Stateless Streamable HTTP, one `POST /mcp` endpoint, JSON responses. The gateway supports modern 2026-07-28 per-request metadata and legacy 2025-11-25 / 2025-06-18 initialize-based clients. It does not issue protocol sessions. JSON-only replies, no subscriptions and no pagination are current limitations.
 
-The independent compatibility check uses the official MCP TypeScript v2 client with automatic protocol-era negotiation. See [CLIENT_VERIFICATION.md](CLIENT_VERIFICATION.md).
+The gateway is verified against the official MCP TypeScript v2.6.0 client in GitHub Actions. See [CLIENT_VERIFICATION.md](CLIENT_VERIFICATION.md).

@@ -1,5 +1,6 @@
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
 import type { Config } from '../core/config.ts';
+import { StaticBearerTokenVerifier, type AccessTokenVerifier } from '../core/auth.ts';
 import { errorReply, handle, type Deps, type Reply } from './protocol.ts';
 
 /** Rejects foreign web pages, including ones using DNS rebinding to reach loopback. */
@@ -39,11 +40,19 @@ function send(res: ServerResponse, { status, body }: Reply, headers: Record<stri
   res.writeHead(status, headers).end(body === undefined ? undefined : JSON.stringify(body));
 }
 
-async function serve(req: IncomingMessage, res: ServerResponse, config: Config, deps: Deps): Promise<void> {
+async function serve(req: IncomingMessage, res: ServerResponse, config: Config, deps: Deps, auth: AccessTokenVerifier): Promise<void> {
   if (!allowed(req, config)) return send(res, errorReply(403, -32600, 'Forbidden origin or host'));
   const path = (req.url ?? '').split('?')[0];
   if (path === '/healthz' && req.method === 'GET') return send(res, { status: 200, body: { status: 'ok' } });
   if (path !== '/mcp') return send(res, { status: 404 });
+  if (!auth.verifyAuthorization(req.headers.authorization)) {
+    res.writeHead(401, {
+      'content-type': 'application/json',
+      'www-authenticate': 'Bearer realm=\"kinetiq\", error=\"invalid_token\"',
+      'cache-control': 'no-store',
+    }).end(JSON.stringify({ error: 'unauthorized' }));
+    return;
+  }
   if (req.method !== 'POST') return send(res, { status: 405 }, { allow: 'POST' });
   const contentType = (req.headers['content-type'] ?? '').split(';', 1)[0]?.trim().toLowerCase();
   if (contentType !== 'application/json') return send(res, { status: 415 });
@@ -64,8 +73,9 @@ async function serve(req: IncomingMessage, res: ServerResponse, config: Config, 
 }
 
 export function createHttpServer(config: Config, deps: Deps): Server {
+  const auth: AccessTokenVerifier = new StaticBearerTokenVerifier(config.authToken);
   return createServer((req, res) => {
-    serve(req, res, config, deps).catch((error: unknown) => {
+    serve(req, res, config, deps, auth).catch((error: unknown) => {
       deps.logger.error('http failure', { error: String(error) });
       if (!res.headersSent) send(res, errorReply(500, -32603, 'Internal error'));
       else res.destroy();

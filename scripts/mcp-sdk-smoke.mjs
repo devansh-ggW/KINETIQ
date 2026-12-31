@@ -2,11 +2,15 @@ import assert from 'node:assert/strict';
 import { Client, StreamableHTTPClientTransport } from '@modelcontextprotocol/client';
 
 const endpoint = process.env.KINETIQ_MCP_URL ?? 'http://127.0.0.1:3333/mcp';
+const token = process.env.KINETIQ_AUTH_TOKEN;
+if (!token || token.length < 32) throw new Error('Set KINETIQ_AUTH_TOKEN (at least 32 characters) before running the SDK smoke test.');
 const client = new Client(
   { name: 'kinetiq-sdk-smoke', version: '0.1.0' },
   { versionNegotiation: { mode: 'auto' } },
 );
-const transport = new StreamableHTTPClientTransport(new URL(endpoint));
+const transport = new StreamableHTTPClientTransport(new URL(endpoint), {
+  requestInit: { headers: { Authorization: `Bearer ${token}` } },
+});
 
 try {
   await client.connect(transport);

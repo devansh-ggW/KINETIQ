@@ -1,31 +1,35 @@
 # Build plan
 
-Repository at Phase 0: empty (no commits, no code). Greenfield.
+Repository inspection identified a small TypeScript modular monolith with a custom Streamable HTTP MCP gateway. Keep later capabilities as modules registered with the gateway rather than rewriting the transport for each feature.
 
-## Decisions
-- TypeScript run directly by Node >= 22.18 (type stripping); no build step.
-- No runtime dependencies. The build environment has no npm access, so the official MCP SDK
-  is not used. Revisit when it can be installed: less protocol code to own.
-- Modular monolith in `src/`. Tests use `node:test`.
-- MCP: 2026-07-28 (stateless), plus 2025-11-25 and 2025-06-18 for older clients.
+## Architecture decisions
 
-## Phases (in order) and exit checks
+- TypeScript runs directly in Node >= 22.18 using built-in type stripping; no compile step.
+- Runtime dependencies remain Node built-ins. The official MCP TypeScript v2 client is a development dependency used for independent interoperability tests.
+- Tests use `node:test`.
+- MCP protocol target: 2026-07-28, plus legacy 2025-11-25 and 2025-06-18 support.
+- Authentication uses a replaceable `AccessTokenVerifier` interface. The current implementation is a static bearer token for local/private deployments; an OAuth/JWT verifier can be added without changing request routing.
+- Direct network binding stays disabled until TLS and a reviewed remote-deployment boundary exist.
+
+## Phases and exit checks
+
 | # | Phase | Exit check |
 |---|---|---|
-| 0 | Inspection and plan | these documents |
-| 1 | Core | typecheck and tests pass |
-| 2 | MCP gateway | independent client discovers and invokes a tool |
-| 3 | Auth | client authenticates; unauthorized access denied |
-| 4 | Skills | client discovers and retrieves skills |
-| 5 | Orchestration | decomposition, dependencies, transitions, recovery tested |
+| 0 | Inspection and plan | repository and plan documented |
+| 1 | Core | typecheck and regression tests pass |
+| 2 | MCP gateway | independent maintained client discovers and invokes a tool |
+| 3 | Authentication | authenticated client succeeds; missing/invalid credentials are denied; secret handling and health endpoint tested |
+| 4 | Skills | client discovers and retrieves full skill instructions and compatibility metadata |
+| 5 | Orchestration | decomposition, dependencies, transitions and recovery tested |
 | 6 | Project context | retrieval updates when sample project changes |
-| 7 | Adapters and Roblox | adapter tests; real Studio operations verified |
+| 7 | Adapters and Roblox | adapter contract tests; real Studio operations verified |
 | 8 | Perception | real observations normalized and returned |
-| 9 | Verification | execute, fail, correct, re-verify test |
-| 10 | Integration | end-to-end tests pass |
+| 9 | Verification | execute, fail, correct and re-verify test |
+| 10 | Integration | end-to-end platform tests pass |
 | 11 | Docs and deployment | setup reproducible by a new developer |
 
-## External needs
-- Phase 2: an MCP client on a developer machine (Claude Code or MCP Inspector).
-- Phase 3: decide hosting and identity provider.
-- Phase 7: Roblox Studio. Inspect existing Roblox MCP integrations before writing one.
+## Deferred external integration
+
+- Full OAuth 2.1 authorization-server discovery, PKCE sign-in, token refresh and hosted identity-provider integration require a deployment and identity-provider decision. Static bearer authentication does not claim to provide those features.
+- Public remote deployment requires HTTPS/TLS termination, host/origin review, rate limiting, and an operational secret-rotation strategy. The current server refuses non-loopback binding.
+- Phase 7 requires Roblox Studio and an existing Roblox MCP bridge for live adapter verification.
