@@ -4,9 +4,9 @@ Model-agnostic execution-intelligence infrastructure for AI development, exposed
 
 ## Current build status
 
-**Current phase: Phase 3 — Authentication (implementation and verification in progress).**
+**Current phase: Phase 4 — Skill engine (not started).**
 
-Phases 0–2 are complete. The MCP gateway passed the independent official MCP TypeScript SDK test in GitHub Actions on Node 24. Phase 3 adds mandatory bearer-token authentication to the MCP HTTP endpoint, credential generation, and rejection tests. It does not yet provide an OAuth authorization server or one-click OAuth sign-in.
+Phases 0–2 are complete. The MCP gateway passed the independent official MCP TypeScript SDK test in GitHub Actions on Node 24. Phase 3 is complete: mandatory bearer-token authentication, credential generation, unauthorized-request rejection, and authenticated official-client verification all passed. It does not provide an OAuth authorization server or one-click OAuth sign-in.
 
 See [build progress](docs/BUILD_PROGRESS.md), [architecture](docs/ARCHITECTURE.md), [protocol review](docs/PROTOCOL_REVIEW.md), and [client verification](docs/CLIENT_VERIFICATION.md).
 
@@ -43,7 +43,7 @@ npm run typecheck
 npm run test:interop
 ```
 
-The official MCP TypeScript v2 client test uses the bearer token, negotiates the protocol, discovers and invokes `kinetiq_ping`, and reads the server-info resource and connection-test prompt. GitHub Actions runs these checks on Node 24 for every push and pull request to `main`.
+The official MCP TypeScript v2 client test uses the bearer token, negotiates the protocol, discovers and invokes `kinetiq_ping`, and reads the server-info resource and connection-test prompt. GitHub Actions runs these checks on Node 24 for every push and pull request to `main`. The authenticated Phase 3 run passed: [GitHub Actions run 53008546720](https://github.com/devansh-ggW/KINETIQ/actions/runs/53008546720).
 
 ## OpenCode MCP configuration
 
@@ -80,8 +80,8 @@ OpenCode's current MCP configuration supports environment-variable substitution 
 | 0 — Inspection and plan | Complete | Repository inspection and build plan |
 | 1 — Core foundations | Complete | Configuration, validation, registry, storage, errors, logging |
 | 2 — MCP gateway | Complete | Streamable HTTP gateway and independent official-client verification |
-| 3 — Authentication | **In progress** | Bearer-token authentication, token generation, unauthorized-request rejection; OAuth 2.1 provider/discovery remains future work |
-| 4 — Skill engine | Not started | Skill registration, discovery, retrieval and compatibility |
+| 3 — Authentication | Complete | Bearer-token authentication and authenticated official-client verification; OAuth 2.1 provider/discovery remains future work |
+| 4 — Skill engine | **Current / not started** | Skill registration, discovery, retrieval and compatibility |
 | 5 — Orchestration | Not started | Task decomposition, dependencies, state transitions and recovery |
 | 6 — Project context | Not started | Project indexing and relevant context retrieval |
 | 7 — Execution adapters | Not started | Adapter contracts and Roblox Studio operations |
