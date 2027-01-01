@@ -78,7 +78,7 @@ export function resolveRobloxStudioCommand(
   if (platform === 'win32') {
     const localAppData = env.LOCALAPPDATA;
     if (!localAppData) throw new KinetiqError('config', 'LOCALAPPDATA is unavailable; cannot locate Roblox Studio MCP');
-    if (/[\"\\r\\n]/.test(localAppData)) {
+    if (localAppData.includes('"') || localAppData.includes('\r') || localAppData.includes('\n')) {
       throw new KinetiqError('config', 'LOCALAPPDATA contains unsupported characters');
     }
     const batchPath = win32.join(localAppData, 'Roblox', 'mcp.bat');
