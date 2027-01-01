@@ -232,7 +232,6 @@ async function createOfficialStudioClient(
 export class RobloxStudioBridge {
   readonly #registry: Registry;
   readonly #factory: StudioClientFactory;
-  readonly #locks = new Map<string, Promise<void>>();
   #connection: ConnectedClient | undefined;
   #status: RobloxStudioStatus = {
     state: 'disconnected',
@@ -240,7 +239,7 @@ export class RobloxStudioBridge {
     skippedTools: [],
   };
 
-  constructor(registry: Registry, options: RobloxStudioStudioBridgeOptions = {}) {
+  constructor(registry: Registry, options: RobloxStudioBridgeOptions = {}) {
     this.#registry = registry;
     const platform = options.platform ?? process.platform;
     const env = options.env ?? process.env;
@@ -309,7 +308,7 @@ export class RobloxStudioBridge {
         skippedTools: [],
         lastError: error instanceof Error ? error.message.slice(0, 300) : 'Studio connection failed',
       };
-      throw new KinetiqError('config', this.#status.lastError);
+      throw new KinetiqError('config', this.#status.lastError ?? 'Studio connection failed');
     }
   }
 
@@ -356,4 +355,3 @@ export class RobloxStudioBridge {
   }
 }
 
-export type RobloxStudioStudioBridgeOptions = RobloxStudioBridgeOptions;
