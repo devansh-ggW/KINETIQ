@@ -110,3 +110,41 @@ test('project search validates query and result bounds', async () => {
     await f.close();
   }
 });
+
+
+test('project index redacts credential-like assignments and private key blocks from reads', async () => {
+  const f = await fixture();
+  try {
+    await writeFile(join(f.root, 'src', 'config.ts'), [
+      'export const apiKey = "example-super-secret-token";',
+      'export const config = {',
+      '  client_secret: "another-secret-value",',
+      '};',
+      '-----BEGIN PRIVATE KEY-----',
+      'PRIVATE KEY MATERIAL',
+      '-----END PRIVATE KEY-----',
+    ].join('\n'));
+    await f.indexer.indexProject();
+    const file = await f.indexer.readProjectFile('src/config.ts');
+    assert.doesNotMatch(file.content, /example-super-secret-token|another-secret-value|PRIVATE KEY MATERIAL/);
+    assert.match(file.content, /\[REDACTED\]/);
+    assert.match(file.content, /\[REDACTED PRIVATE KEY BLOCK\]/);
+  } finally {
+    await f.close();
+  }
+});
+
+test('project index excludes credential bundle filenames', async () => {
+  const f = await fixture();
+  try {
+    await writeFile(join(f.root, 'credentials.json'), '{"token":"hiddenvalue"}');
+    await writeFile(join(f.root, 'service-account.json'), '{"private_key":"hiddenvalue"}');
+    await writeFile(join(f.root, 'secrets.dev.json'), '{"apiKey":"hiddenvalue"}');
+    const summary = await f.indexer.indexProject();
+    assert.equal(summary.filesIndexed, 2);
+    const result = await f.indexer.searchFiles('hiddenvalue');
+    assert.equal(result.total, 0);
+  } finally {
+    await f.close();
+  }
+});
