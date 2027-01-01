@@ -78,9 +78,13 @@ export function resolveRobloxStudioCommand(
   if (platform === 'win32') {
     const localAppData = env.LOCALAPPDATA;
     if (!localAppData) throw new KinetiqError('config', 'LOCALAPPDATA is unavailable; cannot locate Roblox Studio MCP');
+    if (/[\"\\r\\n]/.test(localAppData)) {
+      throw new KinetiqError('config', 'LOCALAPPDATA contains unsupported characters');
+    }
+    const batchPath = win32.join(localAppData, 'Roblox', 'mcp.bat');
     return {
       command: 'cmd.exe',
-      args: ['/c', win32.join(localAppData, 'Roblox', 'mcp.bat')],
+      args: ['/d', '/s', '/c', '"' + batchPath + '"'],
     };
   }
 
@@ -131,8 +135,9 @@ function toSupportedSchema(value: unknown, depth = 0): Schema | undefined {
     schema.additionalProperties = false;
     if (value.properties !== undefined) {
       if (!isRecord(value.properties) || Object.keys(value.properties).length > 80) return undefined;
-      const properties: Record<string, Schema> = {};
+      const properties = Object.create(null) as Record<string, Schema>;
       for (const [name, child] of Object.entries(value.properties)) {
+        if (name === '__proto__' || name === 'prototype' || name === 'constructor') return undefined;
         const parsed = toSupportedSchema(child, depth + 1);
         if (!parsed) return undefined;
         properties[name] = parsed;
@@ -163,18 +168,24 @@ function sanitizeRemoteResult(result: RemoteResult): Record<string, unknown> {
       return { type: typeof block.type === 'string' ? block.type : 'unknown' };
     });
 
+  const output: Record<string, unknown> = {
+    isError: result.isError === true,
+    content,
+  };
   if (isRecord(result.structuredContent)) {
-    const serialized = JSON.stringify(result.structuredContent);
+    output.structuredContent = result.structuredContent;
+  }
+
+  try {
+    const serialized = JSON.stringify(output);
     if (new TextEncoder().encode(serialized).byteLength > MAX_RESULT_BYTES) {
       throw new KinetiqError('invalid_input', 'Roblox Studio response exceeded the KINETIQ result-size limit');
     }
-    return { structuredContent: result.structuredContent, isError: result.isError === true, content };
+  } catch (error) {
+    if (error instanceof KinetiqError) throw error;
+    throw new KinetiqError('invalid_input', 'Roblox Studio returned a non-serializable response');
   }
 
-  const output = { isError: result.isError === true, content };
-  if (new TextEncoder().encode(JSON.stringify(output)).byteLength > MAX_RESULT_BYTES) {
-    throw new KinetiqError('invalid_input', 'Roblox Studio response exceeded the KINETIQ result-size limit');
-  }
   return output;
 }
 
