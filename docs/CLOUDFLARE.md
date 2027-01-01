@@ -2,7 +2,7 @@
 
 ## Architecture
 
-The existing `kinetiq-website` Worker serves both products on the existing hostname:
+The existing `kinetiq-mcp` Worker serves both products on the existing hostname:
 
 - `https://kinetiq.dewify.shop/` — existing static website.
 - `https://kinetiq.dewify.shop/mcp` — authenticated remote MCP endpoint.
@@ -20,7 +20,7 @@ The hosted MCP endpoint deliberately fails closed until a valid secret is set.
    npm run auth:generate
    ```
 
-2. Store the generated value as a Cloudflare Worker secret for the existing `kinetiq-website` Worker. With Wrangler:
+2. Store the generated value as a Cloudflare Worker secret for the existing `kinetiq-mcp` Worker. With Wrangler:
 
    ```sh
    npx wrangler secret put KINETIQ_AUTH_TOKEN
@@ -30,9 +30,9 @@ The hosted MCP endpoint deliberately fails closed until a valid secret is set.
 
    If using the Cloudflare dashboard, open the existing Worker, go to **Settings → Variables and Secrets**, add `KINETIQ_AUTH_TOKEN` as a **Secret**, and save.
 
-3. Merge the reviewed pull request into the production branch configured under **Cloudflare Dashboard → Workers & Pages → kinetiq-website → Settings → Build → Branch control** (usually `main`). With Workers Builds Git integration, a push to that production branch automatically runs the configured build and deploy commands. Do not run `npx wrangler deploy` manually when this automatic deployment is active.
+3. Merge the reviewed pull request into the production branch configured under **Cloudflare Dashboard → Workers & Pages → kinetiq-mcp → Settings → Build → Branch control** (usually `main`). Do not merge while the Cloudflare preview build is failed or has not deployed. With Workers Builds Git integration, a push to that production branch automatically runs the configured build and deploy commands. Do not run `npx wrangler deploy` manually when this automatic deployment is active.
 
-   Commits on `feature/cloudflare-mcp` do not update the production hostname. They create/update a preview only when Preview Builds are enabled. Check the preview build result before merging.
+   Commits on non-production branches do not update the production hostname. They create or update a preview only when Preview Builds are enabled. Check that branch's preview build result before merging.
 
    Ensure the `KINETIQ_AUTH_TOKEN` secret is configured on the production Worker before the production deployment. If it is missing, the website remains served, but `/mcp` deliberately returns `503 server_not_configured` until the secret is added.
 
