@@ -24,6 +24,22 @@ jobs:
         run: npm run typecheck
       - name: Build the Cloudflare Worker without deploying
         run: npx --yes wrangler@latest deploy --dry-run
+      - name: Smoke test Worker and website in local workerd
+        env:
+          KINETIQ_AUTH_TOKEN: ci-only-token-not-for-production-000000000000
+        run: |
+          npx --yes wrangler@latest dev --local --ip 127.0.0.1 --port 8787 --var "KINETIQ_AUTH_TOKEN:${KINETIQ_AUTH_TOKEN}" > worker.log 2>&1 &
+          worker_pid=$!
+          trap 'kill "$worker_pid" 2>/dev/null || true' EXIT
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:8787/healthz >/dev/null; then
+              node scripts/worker-runtime-smoke.mjs
+              exit $?
+            fi
+            sleep 1
+          done
+          cat worker.log
+          exit 1
       - name: Start KINETIQ
         env:
           KINETIQ_AUTH_TOKEN: ci-only-token-not-for-production-000000000000
