@@ -46,7 +46,7 @@ The local Node gateway now has a filesystem-backed orchestration engine with DAG
 
 ## Phase 6 implementation scope
 
-Project context is a local, read-only adapter enabled only when KINETIQ_PROJECT_ROOT is explicitly configured. It records paths, sizes, modification times and SHA-256 hashes, but does not persist source contents. It skips secrets, binaries, symbolic links, dependency folders and common generated directories; file counts and byte sizes are bounded. Search re-reads indexed files and skips stale content; exact file retrieval rejects traversal, symlinks, excluded paths and content that changed since indexing. The tools are registered only by the local Node gateway; the Cloudflare Worker does not expose them. Phase 6 automated exit criteria pass in GitHub Actions; it remains unmerged while Cloudflare preview deployment is failing.
+Project context is a local, read-only adapter enabled only when KINETIQ_PROJECT_ROOT is explicitly configured. It records paths, sizes, modification times and SHA-256 hashes, but does not persist source contents. It skips secrets, binaries, symbolic links, dependency folders and common generated directories; file counts and byte sizes are bounded, and traversal is capped at 2,000 directories and 20,000 directory entries (with at most 2,000 entries collected from a single directory). Search re-reads indexed files and skips stale content; exact file retrieval rejects traversal, symlinks, excluded paths and content that changed since indexing. The tools are registered only by the local Node gateway; the Cloudflare Worker does not expose them. Phase 6 automated exit criteria pass in GitHub Actions; it remains unmerged while Cloudflare preview deployment is failing.
 
 ## Phase 7 implementation scope
 
