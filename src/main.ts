@@ -12,6 +12,7 @@ import { TaskOrchestrator, type TaskPlan } from './orchestration/engine.ts';
 import { registerTaskTools } from './orchestration/tools.ts';
 import { ProjectIndexer, type ProjectIndexDocument } from './projects/indexer.ts';
 import { registerProjectTools } from './projects/tools.ts';
+import { RobloxStudioBridge } from './adapters/roblox-studio.ts';
 
 const config = loadConfig(process.env);
 const logger = createLogger(config.logLevel);
@@ -29,10 +30,19 @@ if (projectRoot) {
   registerProjectTools(registry, projectIndexer);
 }
 
+const robloxStudioBridge = process.env.KINETIQ_ROBLOX_STUDIO_ENABLED === 'true'
+  ? new RobloxStudioBridge(registry)
+  : undefined;
+
 const server = createHttpServer(config, { registry, logger, toolTimeoutMs: config.toolTimeoutMs });
 server.on('error', (error) => {
   logger.error('server error', { error: String(error) });
   process.exitCode = 1;
 });
 server.listen(config.port, config.host, () => logger.info('listening', { host: config.host, port: config.port }));
-for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => server.close());
+for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => {
+  server.close();
+  void robloxStudioBridge?.close().catch((error: unknown) => {
+    logger.error('Roblox Studio bridge shutdown failed', { error: String(error) });
+  });
+});
