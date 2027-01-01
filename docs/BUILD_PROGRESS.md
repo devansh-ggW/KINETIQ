@@ -13,7 +13,7 @@
 - Phase 6 — Project indexing and context retrieval: automated tests passed; bounded read-only local indexing, search and exact-file retrieval.
 - Phase 7 — Roblox Studio adapter: automated tests passed; opt-in fixed-path stdio connector with read-only allowlist. Live Studio session verification remains outstanding.
 - Phase 8 — Studio perception: automated checks pass; normalized state and console snapshot are covered by fake-client integration tests. Live Studio verification and screenshot/image observation remain outstanding.
-- Phase 9 — Execution verification and correction loops: partial; an owner-allowlisted local check runner is implemented and awaiting CI. Independent Studio/game execution, evidence-backed verification and correction remain unimplemented.
+- Phase 9 — Execution verification and correction loops: partial; the owner-allowlisted local check runner passes CI run #61 (63/63 tests plus typecheck, Worker dry-run/smoke and SDK interoperability). Independent Studio/game execution, evidence-backed verification and correction remain unimplemented.
 - Phase 10 — End-to-end integration and reliability: not started.
 - Phase 11 — Deployment and operational documentation: not started.
 
