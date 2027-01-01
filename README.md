@@ -4,9 +4,9 @@ Model-agnostic execution-intelligence infrastructure for AI development, exposed
 
 ## Current build status
 
-**Current phase: Phase 6 — Local project context (implementation and verification in progress).**
+**Current phase: Phase 8 — Studio perception (implementation and verification in progress).**
 
-Phases 0–5 have passed their automated exit checks on the current development branch. The official MCP TypeScript SDK client verifies the gateway, authentication, skill catalogue and task orchestration. Phase 6 adds bounded, read-only local project context; it does not execute game-engine operations.
+Phases 0–7 have passed their automated CI exit checks on the current development branch. A live Roblox Studio session has not yet been verified. Phase 8 adds a normalized read-only Studio state and console snapshot; it does not execute game-engine operations.
 
 See [build progress](docs/BUILD_PROGRESS.md), [architecture](docs/ARCHITECTURE.md), [MCP tool reference](docs/MCP_TOOLS.md), [skill authoring guide](docs/SKILL_AUTHORING.md), [protocol review](docs/PROTOCOL_REVIEW.md), [client verification](docs/CLIENT_VERIFICATION.md), and [Cloudflare deployment](docs/CLOUDFLARE.md).
 
@@ -77,7 +77,7 @@ Available local task tools: `kinetiq_task_plan_create`, `kinetiq_task_plan_get`,
 
 ## Roblox Studio local bridge
 
-The optional Roblox Studio connector is disabled by default. To enable its local tools, set `KINETIQ_ROBLOX_STUDIO_ENABLED=true` before starting the Node gateway, then call `kinetiq_roblox_studio_connect`. It launches only Roblox's official built-in Studio MCP process from the standard Windows or macOS installation path. The bridge exposes a fixed read-only allowlist for Studio discovery/state, console output, script reads/search, game-tree search and instance inspection. It does not expose script edits, asset insertion, or Luau execution. The connection is local stdio and requires KINETIQ and Roblox Studio to run on the same computer. The Cloudflare Worker cannot access it and never registers these tools. Automated CI uses a fake MCP client; a real Studio session must be tested manually.
+The optional Roblox Studio connector is disabled by default. To enable its local tools, set `KINETIQ_ROBLOX_STUDIO_ENABLED=true` before starting the Node gateway, then call `kinetiq_roblox_studio_connect`. It launches only Roblox's official built-in Studio MCP process from the standard Windows or macOS installation path. The bridge exposes a fixed read-only allowlist for Studio discovery/state, console output, script reads/search, game-tree search and instance inspection. `kinetiq_roblox_studio_observe` combines the current Studio state and console output into a bounded timestamped snapshot when the installed tool schemas permit it. It does not expose script edits, asset insertion, or Luau execution. The connection is local stdio and requires KINETIQ and Roblox Studio to run on the same computer. The Cloudflare Worker cannot access it and never registers these tools. Automated CI uses a fake MCP client; a real Studio session must be tested manually.
 
 ## Local project context
 
