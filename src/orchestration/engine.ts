@@ -29,6 +29,7 @@ export interface OrchestrationTask {
   createdAt: number;
   updatedAt: number;
   leaseOwner?: string;
+  leaseToken?: string;
   leaseExpiresAt?: number;
   result?: Record<string, unknown>;
   lastError?: string;
@@ -234,6 +235,7 @@ export class TaskOrchestrator {
         ready.state = 'running';
         ready.attempts += 1;
         ready.leaseOwner = workerId;
+        ready.leaseToken = randomUUID();
         ready.leaseExpiresAt = now + leaseMs;
         ready.updatedAt = now;
         this.#refreshPlanState(plan);
@@ -250,16 +252,18 @@ export class TaskOrchestrator {
     planId: string,
     taskId: string,
     workerId: string,
+    leaseToken: string,
     result: Record<string, unknown> = {},
   ): Promise<OrchestrationTask> {
     assertPlanId(planId);
     assertText(taskId, 'taskId', 80);
     assertWorkerId(workerId);
+    assertText(leaseToken, 'leaseToken', 100);
     const safeResult = this.#cloneResult(result);
     return this.#withLock(planId, async () => {
       const plan = await this.#load(planId);
       const task = this.#findTask(plan, taskId);
-      this.#assertActiveLease(task, workerId);
+      this.#assertActiveLease(task, workerId, leaseToken);
       const now = this.#now();
       task.state = 'succeeded';
       task.result = safeResult;
@@ -272,15 +276,16 @@ export class TaskOrchestrator {
     });
   }
 
-  async failTask(planId: string, taskId: string, workerId: string, reason: string): Promise<OrchestrationTask> {
+  async failTask(planId: string, taskId: string, workerId: string, leaseToken: string, reason: string): Promise<OrchestrationTask> {
     assertPlanId(planId);
     assertText(taskId, 'taskId', 80);
     assertWorkerId(workerId);
+    assertText(leaseToken, 'leaseToken', 100);
     assertText(reason, 'reason', 2_000);
     return this.#withLock(planId, async () => {
       const plan = await this.#load(planId);
       const task = this.#findTask(plan, taskId);
-      this.#assertActiveLease(task, workerId);
+      this.#assertActiveLease(task, workerId, leaseToken);
       const now = this.#now();
       task.lastError = reason;
       task.state = task.attempts < task.maxAttempts ? 'pending' : 'failed';
@@ -354,8 +359,8 @@ export class TaskOrchestrator {
     return task;
   }
 
-  #assertActiveLease(task: OrchestrationTask, workerId: string): void {
-    if (task.state !== 'running' || task.leaseOwner !== workerId || typeof task.leaseExpiresAt !== 'number') {
+  #assertActiveLease(task: OrchestrationTask, workerId: string, leaseToken: string): void {
+    if (task.state !== 'running' || task.leaseOwner !== workerId || task.leaseToken !== leaseToken || typeof task.leaseExpiresAt !== 'number') {
       throw new KinetiqError('conflict', 'Task is not leased to this worker');
     }
     if (task.leaseExpiresAt <= this.#now()) {
@@ -365,6 +370,7 @@ export class TaskOrchestrator {
 
   #clearLease(task: OrchestrationTask): void {
     delete task.leaseOwner;
+    delete task.leaseToken;
     delete task.leaseExpiresAt;
   }
 
