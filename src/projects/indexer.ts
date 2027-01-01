@@ -114,10 +114,10 @@ function isExcludedPath(path: string): boolean {
 }
 
 function redactSensitiveContent(content: string): string {
-  const assignment = /(["']?(?:api[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|client[_-]?secret|secret|password|private[_-]?key)["']?\\s*[:=]\\s*)(["']?)[^\\s"'#]+/gim;
+  const assignment = /(["']?(?:api[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|client[_-]?secret|secret|password|private[_-]?key)["']?\s*[:=]\s*)(["']?)[^\s"'#]+/gim;
   const redactedAssignments = content.replace(assignment, '$1[REDACTED]');
   return redactedAssignments.replace(
-    /-----BEGIN [A-Z ]*PRIVATE KEY-----[\\s\\S]*?-----END [A-Z ]*PRIVATE KEY-----/g,
+    /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g,
     '[REDACTED PRIVATE KEY BLOCK]',
   );
 }
