@@ -105,7 +105,7 @@ function isExcludedPath(path: string): boolean {
   if (parts.some((part) => EXCLUDED_DIRS.has(part.toLowerCase()))) return true;
 
   const name = parts[parts.length - 1]!.toLowerCase();
-  if (name === '.env' || name.startsWith('.env.')) return true;
+  if (name === '.env' || name.startsWith('.env.') || name.endsWith('.env')) return true;
   if (SENSITIVE_NAMES.has(name)) return true;
   if (/^(credentials?|secrets?|tokens?|passwords?)(?:[._-].*)?$/.test(name)) return true;
   if (/^(?:service[-_.]?account|client[-_.]?secret)(?:[._-].*)?$/.test(name)) return true;
@@ -114,7 +114,7 @@ function isExcludedPath(path: string): boolean {
 }
 
 function redactSensitiveContent(content: string): string {
-  const assignment = /(["']?(?:api[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|client[_-]?secret|secret|password|private[_-]?key)["']?\s*[:=]\s*)(["']?)[^\s"'#]+/gim;
+  const assignment = /(["']?(?:api[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|authorization|bearer[_-]?token|client[_-]?secret|aws[_-]?secret[_-]?access[_-]?key|secret[_-]?access[_-]?key|secret|password|private[_-]?key)["']?\s*[:=]\s*)(["']?)[^\s"'#]+/gim;
   const redactedAssignments = content.replace(assignment, '$1[REDACTED]');
   return redactedAssignments.replace(
     /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g,
