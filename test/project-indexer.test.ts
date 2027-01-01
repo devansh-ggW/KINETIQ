@@ -152,3 +152,43 @@ test('project index excludes credential bundle filenames', async () => {
     await f.close();
   }
 });
+
+
+test('project index redacts complete Authorization Bearer values and common API tokens', async () => {
+  const f = await fixture();
+  try {
+    await writeFile(join(f.root, 'src', 'headers.ts'), [
+      'Authorization: Bearer example-bearer-secret',
+      'API_TOKEN=example-api-token',
+      'GITHUB_TOKEN: "example-github-token"',
+      'WEBHOOK_SECRET=example-webhook-secret',
+    ].join('\n'));
+    await f.indexer.indexProject();
+    const file = await f.indexer.readProjectFile('src/headers.ts');
+    assert.doesNotMatch(
+      file.content,
+      /example-bearer-secret|example-api-token|example-github-token|example-webhook-secret/,
+    );
+    assert.match(file.content, /Authorization: \\[REDACTED\\]/);
+    assert.equal((await f.indexer.searchFiles('example-bearer-secret')).total, 0);
+    assert.equal((await f.indexer.searchFiles('example-api-token')).total, 0);
+  } finally {
+    await f.close();
+  }
+});
+
+test('project index enforces the global file-count cap', async () => {
+  const f = await fixture();
+  try {
+    const files = Array.from({ length: 505 }, (_, index) =>
+      writeFile(join(f.root, 'src', 'generated-' + String(index).padStart(4, '0') + '.ts'), 'export const value = ' + index + ';'),
+    );
+    await Promise.all(files);
+    const summary = await f.indexer.indexProject();
+    assert.equal(summary.filesIndexed, 500);
+    assert.ok(summary.skippedFiles >= 7);
+    assert.ok(summary.totalBytes <= 4 * 1024 * 1024);
+  } finally {
+    await f.close();
+  }
+});
