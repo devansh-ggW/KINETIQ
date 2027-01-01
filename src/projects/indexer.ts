@@ -114,8 +114,12 @@ function isExcludedPath(path: string): boolean {
 }
 
 function redactSensitiveContent(content: string): string {
-  const assignment = /(["']?(?:api[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|authorization|bearer[_-]?token|client[_-]?secret|aws[_-]?secret[_-]?access[_-]?key|secret[_-]?access[_-]?key|secret|password|private[_-]?key)["']?\s*[:=]\s*)(["']?)[^\s"'#]+/gim;
-  const redactedAssignments = content.replace(assignment, '$1[REDACTED]');
+  const assignment = /(["']?(?:api[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|authorization|bearer[_-]?token|client[_-]?secret|aws[_-]?secret[_-]?access[_-]?key|secret[_-]?access[_-]?key|secret|password|private[_-]?key)["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|[^\s"'#]+)/gim;
+  const redactedAssignments = content.replace(assignment, (match, prefix: string) => {
+    const value = match.slice(prefix.length);
+    const quote = value.startsWith('"') || value.startsWith("'") ? value[0] : '';
+    return prefix + quote + '[REDACTED]' + quote;
+  });
   return redactedAssignments.replace(
     /-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g,
     '[REDACTED PRIVATE KEY BLOCK]',
