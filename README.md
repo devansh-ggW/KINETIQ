@@ -4,9 +4,9 @@ Model-agnostic execution-intelligence infrastructure for AI development, exposed
 
 ## Current build status
 
-**Current phase: Phase 8 — Studio perception (implementation and verification in progress).**
+**Current phase: Phase 9 — Execution verification and correction loops (not started).**
 
-Phases 0–7 have passed their automated CI exit checks on the current development branch. A live Roblox Studio session has not yet been verified. Phase 8 adds a normalized read-only Studio state and console snapshot; it does not execute game-engine operations.
+Phases 0–8 pass their current automated CI exit checks on the development branch. The latest run passed 57/57 tests, type-check, Wrangler dry-run, local Worker/website smoke tests and official MCP SDK interoperability. The Roblox Studio adapter is read-only and has not been verified against a live Studio session; task execution, game edits and independent correction loops are not implemented yet.
 
 See [build progress](docs/BUILD_PROGRESS.md), [architecture](docs/ARCHITECTURE.md), [MCP tool reference](docs/MCP_TOOLS.md), [skill authoring guide](docs/SKILL_AUTHORING.md), [protocol review](docs/PROTOCOL_REVIEW.md), [client verification](docs/CLIENT_VERIFICATION.md), and [Cloudflare deployment](docs/CLOUDFLARE.md).
 
