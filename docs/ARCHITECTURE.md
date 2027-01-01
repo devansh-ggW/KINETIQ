@@ -49,7 +49,7 @@ src/projects/indexer.ts is enabled only when KINETIQ_PROJECT_ROOT is explicitly 
 
 ## Task orchestration (Phase 5)
 
-`src/orchestration/engine.ts` validates dependency graphs, owns plan/task lifecycle transitions, leases work to named workers, enforces retry limits, recovers expired leases and blocks downstream tasks after terminal dependency failure. `src/orchestration/tools.ts` exposes these operations through the local Node MCP registry. The current implementation stores plans atomically as JSON documents using the existing `FileStore`. The store is single-process; multiple Node processes must not share the same data directory.
+`src/orchestration/engine.ts` validates dependency graphs, owns plan/task lifecycle transitions, leases work to named workers with unique per-claim fencing tokens, enforces retry limits, recovers expired leases and blocks downstream tasks after terminal dependency failure. `src/orchestration/tools.ts` exposes these operations through the local Node MCP registry. The current implementation stores plans atomically as JSON documents using the existing `FileStore`. The store is single-process; multiple Node processes must not share the same data directory.
 
 ## Skill catalogue (Phase 4)
 
