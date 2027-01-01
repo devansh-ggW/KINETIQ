@@ -75,6 +75,10 @@ Task data is stored locally under `.kinetiq/tasks` by default. Set `KINETIQ_DATA
 
 Available local task tools: `kinetiq_task_plan_create`, `kinetiq_task_plan_get`, `kinetiq_task_claim`, `kinetiq_task_complete`, `kinetiq_task_fail`, `kinetiq_task_recover`, and `kinetiq_task_plan_cancel`.
 
+## Roblox Studio local bridge
+
+The optional Roblox Studio connector is disabled by default. To enable its local tools, set `KINETIQ_ROBLOX_STUDIO_ENABLED=true` before starting the Node gateway, then call `kinetiq_roblox_studio_connect`. It launches only Roblox's official built-in Studio MCP process from the standard Windows or macOS installation path. The bridge exposes a fixed read-only allowlist for Studio discovery/state, console output, script reads/search, game-tree search and instance inspection. It does not expose script edits, asset insertion, or Luau execution. The connection is local stdio and requires KINETIQ and Roblox Studio to run on the same computer. The Cloudflare Worker cannot access it and never registers these tools. Automated CI uses a fake MCP client; a real Studio session must be tested manually.
+
 ## Local project context
 
 Set KINETIQ_PROJECT_ROOT to one explicit project directory before launching the local Node gateway to enable project-context tools. KINETIQ never accepts a new root path from an MCP call. The index is read-only and bounded: it scans at most 500 text files, 128 KiB per file and 4 MiB total. It skips secrets, binary files, symlinks, dependency folders and common build/cache outputs. The index stores file paths, sizes, modification times and hashes, not complete source contents. Search returns short excerpts, and exact file retrieval only works for paths in the latest index. Credential-like assignments and PEM private-key blocks are redacted from returned text. Reindex after changing project files.
