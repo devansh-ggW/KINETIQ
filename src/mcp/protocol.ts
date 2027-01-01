@@ -36,6 +36,11 @@ class RpcError extends Error {
   }
 }
 
+export const errorReply = (status: number, code: number, message: string, id: Id = null, data?: unknown): Reply => ({
+  status,
+  body: { jsonrpc: '2.0', id, error: { code, message, ...(data === undefined ? {} : { data }) } },
+});
+
 function decodeHeader(value: string): string {
   const match = /^=\?base64\?(.*)\?=$/.exec(value);
   if (!match) return value;
