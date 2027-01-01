@@ -43,6 +43,10 @@ The gateway is verified against the official MCP TypeScript v2.6.0 client in Git
 
 `src/adapters/roblox-studio.ts` is an opt-in Node-only connector to the official Roblox Studio MCP stdio process. It uses fixed documented install paths for Windows and macOS, lazy-loads the official MCP client only when the local owner explicitly connects, and only registers a fixed read-only allowlist. Tool schemas with unsupported validation features are skipped rather than weakened. Write and execution tools are never registered. The Cloudflare Worker does not import this adapter.
 
+## Owner-allowlisted project checks (Phase 9, partial)
+
+`src/projects/checks.ts` optionally registers local check-list/run tools only when the owner explicitly configures `KINETIQ_PROJECT_CHECKS`. Each check fixes an absolute executable path, an argument vector and a bounded timeout. MCP callers choose a check ID only. The runner never uses a shell, rejects shell interpreters/scripts, fixes the working directory to the configured project root, passes only a small environment allowlist, supports cancellation, caps combined output at 64 KiB and redacts common credentials. No checks are enabled by default, and the Cloudflare Worker does not import this module. This is a local validation primitive, not a complete autonomous execution/correction system.
+
 ## Project context (Phase 6)
 
 src/projects/indexer.ts is enabled only when KINETIQ_PROJECT_ROOT is explicitly configured. It walks a bounded read-only file allowlist, skips symbolic links, sensitive names, binaries and common generated directories, and stores only file metadata and hashes. Search reads indexed files and returns short excerpts; file retrieval checks the stored hash so callers are told to reindex when a file changes. Project tools are local-only and are not imported by the Cloudflare Worker.
