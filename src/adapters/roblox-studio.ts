@@ -358,15 +358,15 @@ export class RobloxStudioBridge {
 
   async close(): Promise<void> {
     this.#closed = true;
-    if (!this.#connection) {
-      this.#status = { state: 'closed', exposedTools: [], skippedTools: [] };
-      return;
-    }
-
     const connection = this.#connection;
     this.#connection = undefined;
-    await connection.close();
-    this.#status = { state: 'closed', exposedTools: [], skippedTools: [] };
+    this.#remoteSchemas.clear();
+
+    try {
+      await connection?.close();
+    } finally {
+      this.#status = { state: 'closed', exposedTools: [], skippedTools: [] };
+    }
   }
 
   #descriptionFor(name: string): string {
