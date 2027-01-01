@@ -1,0 +1,47 @@
+name: KINETIQ gateway and Worker verification
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+      - name: Unit and regression tests
+        run: npm test
+      - name: Type check
+        run: npm run typecheck
+      - name: Build the Cloudflare Worker without deploying
+        run: npx --yes wrangler@latest deploy --dry-run
+      - name: Start local KINETIQ gateway
+        env:
+          KINETIQ_AUTH_TOKEN: ci-only-token-not-for-production-000000000000
+        run: |
+          npm start > kinetiq.log 2>&1 &
+          echo $! > kinetiq.pid
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3333/healthz >/dev/null; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat kinetiq.log
+          exit 1
+      - name: Independent official MCP SDK interoperability test
+        env:
+          KINETIQ_AUTH_TOKEN: ci-only-token-not-for-production-000000000000
+        run: npm run test:interop
+      - name: Stop KINETIQ
+        if: always()
+        run: if [ -f kinetiq.pid ]; then kill "$(cat kinetiq.pid)" || true; fi
