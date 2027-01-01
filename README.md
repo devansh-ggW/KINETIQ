@@ -67,6 +67,14 @@ Add the bearer header to the existing remote KINETIQ entry. Preserve your existi
 
 Set `KINETIQ_AUTH_TOKEN` in the environment used to launch OpenCode. The header-based token is not OAuth; `oauth: false` is intentional for this bearer-token mode.
 
+## Local task orchestration
+
+The local Node gateway now includes a persistent task-orchestration engine. An MCP client can create a dependency graph, inspect its state, claim ready tasks, record success/failure, recover expired worker leases, and cancel a plan. Dependencies must form an acyclic graph. Retries are bounded per task; once a dependency exhausts its retries, downstream tasks are blocked. Task results are limited to 32 KiB.
+
+Task data is stored locally under `.kinetiq/tasks` by default. Set `KINETIQ_DATA_DIR` to move the local data directory. The store is single-process and filesystem-backed; it is not shared with the Cloudflare Worker and is not a distributed queue. KINETIQ records and schedules tasks but does not yet execute Roblox Studio or game-engine operations.
+
+Available local task tools: `kinetiq_task_plan_create`, `kinetiq_task_plan_get`, `kinetiq_task_claim`, `kinetiq_task_complete`, `kinetiq_task_fail`, `kinetiq_task_recover`, and `kinetiq_task_plan_cancel`.
+
 ## Skill engine
 
 KINETIQ currently bundles two Roblox skills:

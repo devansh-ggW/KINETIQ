@@ -26,6 +26,20 @@ Required `skillId`. Returns all metadata and the full instruction body for the e
 
 Required `skillId` and `platform`; optional `taskCategory` and `availableTools`. Returns platform/task compatibility, missing required tools, missing recommended tools, and warnings. The tool inventory must be supplied by the caller; KINETIQ does not infer connected MCP tools from a client.
 
+## Local task orchestration tools
+
+These tools are registered by the local Node gateway only. They persist plans in the local `.kinetiq/tasks` directory by default; `KINETIQ_DATA_DIR` changes the data root.
+
+- `kinetiq_task_plan_create` validates and stores a dependency graph.
+- `kinetiq_task_plan_get` returns the current plan and task states.
+- `kinetiq_task_claim` leases the next task whose dependencies have succeeded.
+- `kinetiq_task_complete` records a bounded JSON result for the current lease owner.
+- `kinetiq_task_fail` records an error and retries until the per-task attempt limit is exhausted.
+- `kinetiq_task_recover` recovers expired leases and blocks tasks downstream of terminal failures.
+- `kinetiq_task_plan_cancel` cancels pending/running tasks and clears their leases.
+
+The scheduler is single-process and filesystem-backed. It does not execute the task description, cancel an already running external process, or provide distributed locking. The Cloudflare Worker does not expose these tools.
+
 ## Bundled skills
 
 - `roblox-luau-engineering` — practical workflow for inspecting and implementing typed Luau gameplay and infrastructure code.

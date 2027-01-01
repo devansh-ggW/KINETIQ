@@ -13,6 +13,8 @@ Modular monolith. Dependencies point inward: `main -> mcp -> core`.
 
 Later phases add modules that register capabilities in the registry; the gateway does not change per feature. Engine-specific code stays inside adapters.
 
+The local Node entrypoint registers `src/orchestration`, backed by `FileStore` under `.kinetiq/tasks` by default. The Worker does not import this module because its runtime has no filesystem-backed persistence. This is a local single-process queue, not shared state or a distributed execution service.
+
 ## Security posture
 
 Every `POST /mcp` request requires `Authorization: Bearer <token>`. `KINETIQ_AUTH_TOKEN` is required at startup and must be at least 32 characters. The server-side verifier stores a SHA-256 digest and compares candidate digests using `timingSafeEqual`. The token generator uses Node's cryptographically secure random bytes and does not write the secret to disk. `/healthz` remains unauthenticated and reveals only process health.
@@ -32,6 +34,10 @@ The HTTP listener still refuses non-loopback binding. KINETIQ does not terminate
 Stateless Streamable HTTP, one `POST /mcp` endpoint, JSON responses. The gateway supports modern 2026-07-28 per-request metadata and legacy 2025-11-25 / 2025-06-18 initialize-based clients. It does not issue protocol sessions. JSON-only replies, no subscriptions and no pagination are current limitations.
 
 The gateway is verified against the official MCP TypeScript v2.6.0 client in GitHub Actions. See [CLIENT_VERIFICATION.md](CLIENT_VERIFICATION.md).
+
+## Task orchestration (Phase 5)
+
+`src/orchestration/engine.ts` validates dependency graphs, owns plan/task lifecycle transitions, leases work to named workers, enforces retry limits, recovers expired leases and blocks downstream tasks after terminal dependency failure. `src/orchestration/tools.ts` exposes these operations through the local Node MCP registry. The current implementation stores plans atomically as JSON documents using the existing `FileStore`. The store is single-process; multiple Node processes must not share the same data directory.
 
 ## Skill catalogue (Phase 4)
 

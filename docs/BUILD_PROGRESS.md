@@ -1,6 +1,6 @@
 # Build progress
 
-**Current phase: Phase 4 — Skill engine (implementation and verification in progress).** Phases 0–3 have passed their exit checks.
+**Current phase: Phase 5 — Local task orchestration (implemented in the current development branch; CI verification pending).** Phases 0–3 have passed their exit checks.
 
 ## Phase status
 
@@ -9,7 +9,7 @@
 - Phase 2 — MCP gateway: complete; independent official SDK client test passed in GitHub Actions (Node 24).
 - Phase 3 — Authentication: complete; mandatory bearer-token access, generated credentials, rejection tests, live HTTP verification and authenticated official SDK CI test passed.
 - Phase 4 — Skill catalogue: implemented locally; local regression suite (17 tests) and type-check pass; official SDK/CI gate pending. Includes list, search, full retrieval, compatibility, and two Roblox starter skills.
-- Phase 5 — Task orchestration, dependencies, state and recovery: not started.
+- Phase 5 — Task orchestration, dependencies, state and recovery: implemented in a feature branch; awaiting automated verification and review.
 - Phase 6 — Project indexing and context retrieval: not started.
 - Phase 7 — Execution adapters, beginning with Roblox Studio: not started.
 - Phase 8 — Scene, screenshot, log and runtime perception: not started.
@@ -40,6 +40,10 @@
 - Updated the official MCP SDK smoke script to exercise all four skill tools.
 - Updated README, architecture/build plan, MCP tool reference, skill authoring guide and this progress record. Local verification: 17/17 Node regression tests passed, TypeScript check passed, SDK smoke script syntax check passed, token generator syntax check passed, and `git diff --check` passed. The official SDK/CI gate is still pending; Phase 4 remains open until that gate passes.
 
+## Phase 5 implementation scope
+
+The local Node gateway now has a filesystem-backed orchestration engine with DAG validation, ordered task claims, per-worker expiring leases, bounded retries, terminal failure propagation, downstream blocking, result-size limits, plan cancellation and serialized in-process state mutations. The MCP tools are registered only in the local Node gateway; the Cloudflare Worker intentionally does not import filesystem-backed orchestration. Automated regression coverage is added for graph validation, dependency ordering, lease ownership, concurrency, retry/recovery, failure propagation, cancellation and result bounds. Phase 5 remains open until CI and review pass.
+
 ## Next phase
 
-Phase 5 will implement task orchestration: task decomposition, explicit dependencies, lifecycle state transitions and recovery. It will not include execution adapters, scene perception or the full verification/correction loop; those remain later phases.
+Phase 6 will add project context and indexing through an explicit local adapter. It must track the files it can access, enforce exclusions and keep all indexing on the user's machine; the hosted Worker cannot inspect local files.

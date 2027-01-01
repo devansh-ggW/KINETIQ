@@ -37,3 +37,10 @@ Repository inspection identified a small TypeScript modular monolith with a cust
 ## Phase 4 — Skill engine
 
 Exit checks: skill definitions are validated and uniquely registered; list/search return compact metadata with filters; retrieval returns the complete instructions for an exact skill ID; compatibility checks evaluate platform, task category and caller-supplied tools; built-in Roblox engineering and debugging skills have meaningful instructions; MCP and catalogue regression tests pass; the official MCP TypeScript SDK discovers and uses the new tools in CI. The catalogue must not claim to execute tasks or inspect a client's tool inventory automatically.
+
+
+## Phase 5 — Local task orchestration
+
+The orchestration engine is a local Node capability backed by the existing atomic filesystem document store. A plan contains up to 100 named tasks and a directed acyclic dependency graph. Tasks are claimed only after all dependencies have succeeded. Each claim is a bounded lease owned by a worker identifier; only the current lease owner may complete or fail a task. Expired leases can be recovered. Retry counts are bounded per task, and exhausted failures recursively block downstream tasks. Task results are JSON-only and limited to 32 KiB.
+
+This is a single-process local queue, not a distributed scheduler. It does not execute arbitrary commands, perform remote filesystem access, or run engine operations. The Cloudflare Worker deliberately does not register these filesystem-backed tools. Future distributed execution requires a separately designed durable state backend and a local companion with explicit permissions.

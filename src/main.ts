@@ -6,6 +6,10 @@ import { createHttpServer } from './mcp/http.ts';
 import { registerBuiltinSkills } from './skills/builtins.ts';
 import { SkillCatalog } from './skills/catalog.ts';
 import { registerSkillTools } from './skills/tools.ts';
+import { join } from 'node:path';
+import { FileStore } from './core/store.ts';
+import { TaskOrchestrator, type TaskPlan } from './orchestration/engine.ts';
+import { registerTaskTools } from './orchestration/tools.ts';
 
 const config = loadConfig(process.env);
 const logger = createLogger(config.logLevel);
@@ -14,6 +18,9 @@ registerBuiltins(registry);
 const skills = new SkillCatalog();
 registerBuiltinSkills(skills);
 registerSkillTools(registry, skills);
+const dataDir = process.env.KINETIQ_DATA_DIR || '.kinetiq';
+const taskOrchestrator = new TaskOrchestrator(new FileStore<TaskPlan>(join(dataDir, 'tasks')));
+registerTaskTools(registry, taskOrchestrator);
 
 const server = createHttpServer(config, { registry, logger, toolTimeoutMs: config.toolTimeoutMs });
 server.on('error', (error) => {
