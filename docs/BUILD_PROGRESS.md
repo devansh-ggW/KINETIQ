@@ -11,7 +11,7 @@
 - Phase 4 — Skill catalogue: complete; catalogue tests and the official MCP SDK CI test passed, covering list, search, retrieval and compatibility for the two Roblox starter skills.
 - Phase 5 — Task orchestration, dependencies, state and recovery: complete on the current development branch; GitHub Actions run 23 passed 36/36 tests, type-check, Wrangler dry-run, Worker smoke tests and official MCP SDK interoperability.
 - Phase 6 — Project indexing and context retrieval: implemented in the current development branch; CI verification pending.
-- Phase 7 — Execution adapters, beginning with Roblox Studio: not started.
+- Phase 7 — Roblox Studio adapter: read-only local stdio bridge implemented in the current feature branch; CI verification pending.
 - Phase 8 — Scene, screenshot, log and runtime perception: not started.
 - Phase 9 — Execution verification and correction loops: not started.
 - Phase 10 — End-to-end integration and reliability: not started.
@@ -48,6 +48,10 @@ The local Node gateway now has a filesystem-backed orchestration engine with DAG
 
 Project context is a local, read-only adapter enabled only when KINETIQ_PROJECT_ROOT is explicitly configured. It records paths, sizes, modification times and SHA-256 hashes, but does not persist source contents. It skips secrets, binaries, symbolic links, dependency folders and common generated directories; file counts and byte sizes are bounded. Search re-reads indexed files and skips stale content; exact file retrieval rejects traversal, symlinks, excluded paths and content that changed since indexing. The tools are registered only by the local Node gateway; the Cloudflare Worker does not expose them. Phase 6 remains open until CI and MCP verification pass.
 
+## Phase 7 implementation scope
+
+The first Roblox Studio adapter is an opt-in local stdio client for the official built-in Studio MCP server. It launches only the documented Windows or macOS installation path, registers only a fixed read-only allowlist, rejects external schemas containing constraints KINETIQ cannot enforce, and never proxies editing or arbitrary Luau execution tools. Connection is explicit through `kinetiq_roblox_studio_connect`; no Studio process is spawned automatically. It requires KINETIQ to run on the same machine as Roblox Studio. The hosted Cloudflare Worker does not register or reach this adapter. CI uses an injected fake client and does not launch Roblox Studio. Phase 7 remains open until all automated checks pass and a manual Studio session is verified.
+
 ## Next phase
 
-Phase 7 will define the engine adapter contract and first Roblox Studio integration. A controlled local bridge is required before any remote agent can inspect or modify a developer's local game project.
+Phase 8 will add normalized observations from allowed Studio state and console calls, with strict response-size limits and no write operations.
