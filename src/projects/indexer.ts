@@ -116,7 +116,7 @@ function isExcludedPath(path: string): boolean {
   return false;
 }
 
-function redactSensitiveContent(content: string): string {
+export function redactSensitiveContent(content: string): string {
   const assignment = /(["']?(?:api[_-]?(?:key|token)|github[_-]?token|npm[_-]?token|access[_-]?token|refresh[_-]?token|auth[_-]?token|authorization|bearer[_-]?token|client[_-]?secret|aws[_-]?secret[_-]?access[_-]?key|secret[_-]?(?:access[_-]?key|key)|signing[_-]?key|webhook[_-]?secret|jwt[_-]?secret|secret|password|private[_-]?key)["']?\s*[:=]\s*)(?:"[^"]*"|'[^']*'|Bearer\s+[^\s"',;]+|[^\s"'#;,]+)/gim;
   const redactedAssignments = content.replace(assignment, (match, prefix: string) => {
     const value = match.slice(prefix.length);
