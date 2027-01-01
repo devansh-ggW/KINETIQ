@@ -66,7 +66,7 @@ test('project index detects changed files and reindexes updated content', async 
     await writeFile(join(f.root, 'src', 'game.luau'), 'local function physicsKernel()\n return "broadphase"\nend\n');
 
     await assert.rejects(f.indexer.readProjectFile('src/game.luau'), /changed since indexing/);
-    const stale = await f.indexer.searchFiles('physics');
+    const stale = await f.indexer.searchFiles('broadphase');
     assert.equal(stale.total, 0);
     assert.equal(stale.staleFiles, 1);
 
