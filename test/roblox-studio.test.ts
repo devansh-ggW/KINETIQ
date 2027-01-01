@@ -427,3 +427,40 @@ test('Studio observation reports tools with unsupported required arguments as un
   assert.deepEqual(snapshot.unavailable, ['get_studio_state', 'get_console_output']);
   await bridge.close();
 });
+
+
+test('Studio bridge remains closed and clears connection status when shutdown throws', async () => {
+  const registry = new Registry();
+  const bridge = new RobloxStudioBridge(registry, {
+    createClient: async () => ({
+      client: {
+        connect: async () => {},
+        close: async () => {},
+        listTools: async () => ({
+          tools: [{
+            name: 'script_read',
+            inputSchema: {
+              type: 'object',
+              properties: { path: { type: 'string' } },
+              required: ['path'],
+              additionalProperties: false,
+            },
+          }],
+        }),
+        callTool: async () => ({ structuredContent: {} }),
+      },
+      close: async () => { throw new Error('shutdown failed'); },
+    }),
+  });
+
+  await bridge.connect();
+  await assert.rejects(bridge.close(), /shutdown failed/);
+  assert.equal(bridge.status().state, 'closed');
+  await assert.rejects(bridge.connect(), /closed/);
+  const readTool = registry.tools.get('kinetiq_roblox_script_read');
+  assert.ok(readTool);
+  await assert.rejects(
+    readTool.handler({ path: 'ServerScriptService/Main' }, new AbortController().signal),
+    /not connected/,
+  );
+});
