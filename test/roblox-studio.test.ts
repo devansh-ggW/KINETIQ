@@ -13,7 +13,7 @@ test('official Roblox Studio MCP command resolution is fixed to supported instal
     LOCALAPPDATA: 'C:\\Users\\Developer\\AppData\\Local',
   }), {
     command: 'cmd.exe',
-    args: ['/c', 'C:\\Users\\Developer\\AppData\\Local\\Roblox\\mcp.bat'],
+    args: ['/d', '/s', '/c', '"C:\\Users\\Developer\\AppData\\Local\\Roblox\\mcp.bat"'],
   });
 
   assert.deepEqual(resolveRobloxStudioCommand('darwin', {}), {
@@ -278,4 +278,41 @@ test('closing while Studio starts prevents late tool registration', async () => 
   assert.equal(status.state, 'closed');
   assert.equal(closed, 1);
   assert.equal(registry.tools.has('kinetiq_roblox_script_read'), false);
+});
+
+
+test('Studio response size limit includes both structured content and text blocks', async () => {
+  const registry = new Registry();
+  const bridge = new RobloxStudioBridge(registry, {
+    createClient: async () => ({
+      client: {
+        connect: async () => {},
+        close: async () => {},
+        listTools: async () => ({
+          tools: [{
+            name: 'script_read',
+            inputSchema: {
+              type: 'object',
+              properties: { path: { type: 'string' } },
+              required: ['path'],
+              additionalProperties: false,
+            },
+          }],
+        }),
+        callTool: async () => ({
+          structuredContent: { ok: true },
+          content: Array.from({ length: 20 }, () => ({ type: 'text', text: 'x'.repeat(16_000) })),
+        }),
+      },
+      close: async () => {},
+    }),
+  });
+  await bridge.connect();
+  const tool = registry.tools.get('kinetiq_roblox_script_read');
+  assert.ok(tool);
+  await assert.rejects(
+    tool.handler({ path: 'ServerScriptService/Main' }, new AbortController().signal),
+    /result-size limit/,
+  );
+  await bridge.close();
 });
