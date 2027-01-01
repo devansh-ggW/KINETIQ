@@ -234,6 +234,7 @@ export class RobloxStudioBridge {
   readonly #factory: StudioClientFactory;
   #connection: ConnectedClient | undefined;
   #connectPromise: Promise<RobloxStudioStatus> | undefined;
+  #closed = false;
   #status: RobloxStudioStatus = {
     state: 'disconnected',
     exposedTools: [],
@@ -254,7 +255,7 @@ export class RobloxStudioBridge {
 
   async connect(): Promise<RobloxStudioStatus> {
     if (this.#connection) return this.status();
-    if (this.#status.state === 'closed') {
+    if (this.#closed) {
       throw new KinetiqError('conflict', 'Roblox Studio bridge has been closed');
     }
     if (this.#connectPromise) return this.#connectPromise;
@@ -274,13 +275,13 @@ export class RobloxStudioBridge {
 
     try {
       connection = await this.#factory();
-      if (this.#status.state === 'closed') {
+      if (this.#closed) {
         await connection.close();
         return this.status();
       }
 
       const listed = await connection.client.listTools();
-      if (this.#status.state === 'closed') {
+      if (this.#closed) {
         await connection.close();
         return this.status();
       }
@@ -327,7 +328,7 @@ export class RobloxStudioBridge {
       return this.status();
     } catch (error) {
       await connection?.close().catch(() => undefined);
-      if (this.#status.state !== 'closed') {
+      if (!this.#closed) {
         this.#status = {
           state: 'error',
           exposedTools: [],
@@ -335,11 +336,13 @@ export class RobloxStudioBridge {
           lastError: error instanceof Error ? error.message.slice(0, 300) : 'Studio connection failed',
         };
       }
+      if (this.#closed) return this.status();
       throw new KinetiqError('config', this.#status.lastError ?? 'Studio connection failed');
     }
   }
 
   async close(): Promise<void> {
+    this.#closed = true;
     if (!this.#connection) {
       this.#status = { state: 'closed', exposedTools: [], skippedTools: [] };
       return;
