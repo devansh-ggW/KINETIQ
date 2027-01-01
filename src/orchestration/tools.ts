@@ -59,39 +59,42 @@ export function registerTaskTools(registry: Registry, tasks: TaskOrchestrator): 
 
   registry.addTool({
     name: 'kinetiq_task_complete',
-    description: 'Mark a leased task successful and optionally store a small JSON result. Only the worker holding an unexpired lease may complete it.',
+    description: 'Mark a leased task successful and optionally store a small JSON result. Requires the exact leaseToken returned by the current claim; stale attempts cannot complete a newer lease.',
     inputSchema: {
       type: 'object',
       properties: {
         planId: text(100),
         taskId: text(80),
         workerId: text(100),
+        leaseToken: text(100),
         result: { type: 'object' },
       },
-      required: ['planId', 'taskId', 'workerId'],
+      required: ['planId', 'taskId', 'workerId', 'leaseToken'],
       additionalProperties: false,
     },
     handler: async (args) => ({ task: await tasks.completeTask(
       args.planId as string,
       args.taskId as string,
       args.workerId as string,
+      args.leaseToken as string,
       (args.result ?? {}) as Record<string, unknown>,
     ) }),
   });
 
   registry.addTool({
     name: 'kinetiq_task_fail',
-    description: 'Record a task failure. The task returns to pending until its configured attempt limit is exhausted; then dependents are blocked.',
+    description: 'Record a task failure using the exact leaseToken returned by the current claim. Stale attempts cannot fail a newer lease.',
     inputSchema: {
       type: 'object',
-      properties: { planId: text(100), taskId: text(80), workerId: text(100), reason: text(2_000) },
-      required: ['planId', 'taskId', 'workerId', 'reason'],
+      properties: { planId: text(100), taskId: text(80), workerId: text(100), leaseToken: text(100), reason: text(2_000) },
+      required: ['planId', 'taskId', 'workerId', 'leaseToken', 'reason'],
       additionalProperties: false,
     },
     handler: async (args) => ({ task: await tasks.failTask(
       args.planId as string,
       args.taskId as string,
       args.workerId as string,
+      args.leaseToken as string,
       args.reason as string,
     ) }),
   });
