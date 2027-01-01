@@ -48,7 +48,7 @@ These tools are registered only when KINETIQ_PROJECT_ROOT points to an explicitl
 - kinetiq_project_search searches the latest index and returns short excerpts; stale files are skipped.
 - kinetiq_project_file_read retrieves one indexed file after path, root and content-hash checks.
 
-The adapter is read-only. It excludes .env files, credential-like filenames, private key/certificate files, symlinks, binary content, dependency folders and common build/cache outputs. Limits are 500 files, 128 KiB per file, 4 MiB total and depth 10. Reindex after changing the project. These tools run only in the local Node gateway; the Cloudflare Worker cannot see a local filesystem.
+The adapter is read-only. It excludes .env files, credential-like filenames, private key/certificate files, symlinks, binary content, dependency folders and common build/cache outputs. Limits are 500 files, 128 KiB per file, 4 MiB total, depth 10, 2,000 directories and 20,000 directory entries (at most 2,000 entries collected per directory). Reindex after changing the project. These tools run only in the local Node gateway; the Cloudflare Worker cannot see a local filesystem.
 
 ## Local project context tools
 
