@@ -167,3 +167,115 @@ test('Roblox bridge handles startup failure without registering partial tools', 
   assert.equal(bridge.status().state, 'error');
   assert.equal(registry.tools.has('kinetiq_roblox_script_read'), false);
 });
+
+
+test('concurrent connect requests share one Studio process', async () => {
+  const registry = new Registry();
+  let creates = 0;
+  let releaseList!: (value: { tools: { name: string; inputSchema: unknown }[] }) => void;
+  const waitForList = new Promise<{ tools: { name: string; inputSchema: unknown }[] }>((resolve) => {
+    releaseList = resolve;
+  });
+
+  const bridge = new RobloxStudioBridge(registry, {
+    createClient: async () => {
+      creates += 1;
+      return {
+        client: {
+          connect: async () => {},
+          close: async () => {},
+          listTools: async () => waitForList,
+          callTool: async () => ({ structuredContent: {} }),
+        },
+        close: async () => {},
+      };
+    },
+  });
+
+  const first = bridge.connect();
+  const second = bridge.connect();
+  await Promise.resolve();
+  assert.equal(creates, 1);
+  releaseList({ tools: [] });
+  const [a, b] = await Promise.all([first, second]);
+  assert.equal(a.state, 'connected');
+  assert.equal(b.state, 'connected');
+  assert.equal(creates, 1);
+  await bridge.close();
+});
+
+test('failed Studio tool discovery closes the newly created process', async () => {
+  const registry = new Registry();
+  let closed = 0;
+  const bridge = new RobloxStudioBridge(registry, {
+    createClient: async () => ({
+      client: {
+        connect: async () => {},
+        close: async () => {},
+        listTools: async () => { throw new Error('tool discovery failed'); },
+        callTool: async () => ({ structuredContent: {} }),
+      },
+      close: async () => { closed += 1; },
+    }),
+  });
+
+  await assert.rejects(bridge.connect(), /tool discovery failed/);
+  assert.equal(closed, 1);
+  assert.equal(bridge.status().state, 'error');
+  assert.equal(registry.tools.has('kinetiq_roblox_script_read'), false);
+});
+
+test('closing while Studio starts prevents late tool registration', async () => {
+  const registry = new Registry();
+  let releaseFactory!: (value: {
+    client: {
+      connect(): Promise<void>;
+      listTools(): Promise<{ tools: { name: string; inputSchema: unknown }[] }>;
+      callTool(input: { name: string; arguments: Record<string, unknown> }): Promise<{ structuredContent: unknown }>;
+      close(): Promise<void>;
+    };
+    close(): Promise<void>;
+  }) => void;
+  const waitForFactory = new Promise<{
+    client: {
+      connect(): Promise<void>;
+      listTools(): Promise<{ tools: { name: string; inputSchema: unknown }[] }>;
+      callTool(input: { name: string; arguments: Record<string, unknown> }): Promise<{ structuredContent: unknown }>;
+      close(): Promise<void>;
+    };
+    close(): Promise<void>;
+  }>((resolve) => { releaseFactory = resolve; });
+  let closed = 0;
+
+  const bridge = new RobloxStudioBridge(registry, {
+    createClient: () => waitForFactory,
+  });
+
+  const connecting = bridge.connect();
+  await Promise.resolve();
+  await bridge.close();
+  releaseFactory({
+    client: {
+      connect: async () => {},
+      listTools: async () => ({
+        tools: [{
+          name: 'script_read',
+          inputSchema: {
+            type: 'object',
+            properties: { path: { type: 'string' } },
+            required: ['path'],
+            additionalProperties: false,
+          },
+        }],
+      }),
+      callTool: async () => ({ structuredContent: {} }),
+      close: async () => {},
+    },
+    close: async () => { closed += 1; },
+  });
+
+  const status = await connecting;
+  assert.equal(status.state, 'closed');
+  assert.equal(closed, 1);
+  assert.equal(registry.tools.has('kinetiq_roblox_script_read'), false);
+});
