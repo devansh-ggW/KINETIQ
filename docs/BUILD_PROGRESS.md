@@ -42,7 +42,7 @@
 
 ## Phase 5 implementation scope
 
-The local Node gateway now has a filesystem-backed orchestration engine with DAG validation, ordered task claims, per-worker expiring leases, bounded retries, terminal failure propagation, downstream blocking, result-size limits, plan cancellation and serialized in-process state mutations. The MCP tools are registered only in the local Node gateway; the Cloudflare Worker intentionally does not import filesystem-backed orchestration. Automated regression coverage is added for graph validation, dependency ordering, lease ownership, concurrency, retry/recovery, failure propagation, cancellation and result bounds. A separate MCP/HTTP integration test verifies tool discovery, creation, claiming, lease authorization, completion and persisted plan retrieval. Phase 5 remains open until CI and review pass.
+The local Node gateway now has a filesystem-backed orchestration engine with DAG validation, ordered task claims, per-worker expiring leases with unique per-claim fencing tokens, bounded retries, terminal failure propagation, downstream blocking, result-size limits, plan cancellation and serialized in-process state mutations. The MCP tools are registered only in the local Node gateway; the Cloudflare Worker intentionally does not import filesystem-backed orchestration. Automated regression coverage is added for graph validation, dependency ordering, lease ownership, concurrency, retry/recovery, failure propagation, cancellation and result bounds. A separate MCP/HTTP integration test verifies tool discovery, creation, claiming, lease authorization, completion and persisted plan retrieval. Phase 5 remains open until CI and review pass.
 
 ## Phase 6 implementation scope
 
