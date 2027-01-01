@@ -50,6 +50,16 @@ These tools are registered only when KINETIQ_PROJECT_ROOT points to an explicitl
 
 The adapter is read-only. It excludes .env files, credential-like filenames, private key/certificate files, symlinks, binary content, dependency folders and common build/cache outputs. Limits are 500 files, 128 KiB per file, 4 MiB total and depth 10. Reindex after changing the project. These tools run only in the local Node gateway; the Cloudflare Worker cannot see a local filesystem.
 
+## Local project context tools
+
+These tools are registered only when `KINETIQ_PROJECT_ROOT` points to an explicitly configured local directory.
+
+- `kinetiq_project_index` scans bounded text files and stores paths, sizes, timestamps and hashes, not complete source contents.
+- `kinetiq_project_search` searches the latest index and returns short excerpts; stale files are skipped.
+- `kinetiq_project_file_read` retrieves one indexed file after path, root and content-hash checks.
+
+The adapter is read-only. It excludes `.env` files, credential-like filenames and directories, private key/certificate files, symlinks, binary content, dependency folders and common build/cache outputs. Credential-like assignments and PEM private-key blocks are redacted from returned text. Limits are 500 files, 128 KiB per file, 4 MiB total and depth 10. Reindex after changing the project. These tools run only in the local Node gateway; the Cloudflare Worker cannot see a local filesystem.
+
 ## Bundled skills
 
 - `roblox-luau-engineering` — practical workflow for inspecting and implementing typed Luau gameplay and infrastructure code.
