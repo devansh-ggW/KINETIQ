@@ -89,7 +89,9 @@ function hasAllowedOrigin(request: Request, configuredOrigins?: string): boolean
   if (origin === null) return true;
   try {
     const requestOrigin = new URL(request.url).origin;
-    const suppliedOrigin = new URL(origin).origin;
+    const parsedOrigin = new URL(origin);
+    if (parsedOrigin.origin !== origin) return false;
+    const suppliedOrigin = parsedOrigin.origin;
     const allowed = new Set([requestOrigin]);
 
     for (const entry of configuredOrigins?.split(',') ?? []) {
