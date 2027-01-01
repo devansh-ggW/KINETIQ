@@ -44,7 +44,7 @@ The Worker defaults to a 1 MiB request-body limit and a 30-second tool timeout. 
 
 - `KINETIQ_MAX_BODY_BYTES`: integer from 1,024 through 16,777,216.
 - `KINETIQ_TOOL_TIMEOUT_MS`: integer from 1 through 600,000.
-- `KINETIQ_ALLOWED_ORIGINS`: comma-separated list of exact origins (scheme + host + optional port, no path) that may send requests with an `Origin` header. Same-origin requests are always allowed; absent `Origin` headers are allowed for native clients. Unlisted origins are rejected.
+- `KINETIQ_ALLOWED_ORIGINS`: comma-separated list of exact origins (scheme + host + optional port, no path) that may send requests with an `Origin` header. Same-origin requests are always allowed; absent `Origin` headers are allowed for native clients. Unlisted origins are rejected. This is server-side origin validation only, not CORS: the Worker does not handle browser preflight requests or emit CORS response headers, so cross-origin browser clients are not supported yet.
 
 Invalid values cause the MCP endpoint to return `503 server_not_configured`; they never disable authentication.
 
