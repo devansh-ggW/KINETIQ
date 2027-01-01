@@ -8,7 +8,7 @@ Model-agnostic execution-intelligence infrastructure for AI development, exposed
 
 Phases 0–3 are complete. The MCP gateway passed the independent official MCP TypeScript SDK client test in GitHub Actions on Node 24. Static bearer-token authentication and the authenticated SDK test are also complete. Phase 4 adds a searchable skill catalogue and two Roblox starter skills; it does not yet execute tasks or interact with Roblox Studio by itself.
 
-See [build progress](docs/BUILD_PROGRESS.md), [architecture](docs/ARCHITECTURE.md), [MCP tool reference](docs/MCP_TOOLS.md), [skill authoring guide](docs/SKILL_AUTHORING.md), [protocol review](docs/PROTOCOL_REVIEW.md), and [client verification](docs/CLIENT_VERIFICATION.md).
+See [build progress](docs/BUILD_PROGRESS.md), [architecture](docs/ARCHITECTURE.md), [MCP tool reference](docs/MCP_TOOLS.md), [skill authoring guide](docs/SKILL_AUTHORING.md), [protocol review](docs/PROTOCOL_REVIEW.md), [client verification](docs/CLIENT_VERIFICATION.md), and [Cloudflare deployment](docs/CLOUDFLARE.md).
 
 ## Requirements and setup
 
@@ -30,6 +30,12 @@ npm.cmd start
 ```
 
 KINETIQ listens on `http://127.0.0.1:3333/mcp` by default. Health check: `http://127.0.0.1:3333/healthz`.
+
+## Cloudflare website and remote MCP endpoint
+
+The same Worker serves the existing static website and the hosted MCP endpoint. Requests under `/mcp` are handled by the Worker; all other paths are passed to the configured static-assets binding. Deployment and secret setup are documented in [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md).
+
+The hosted Worker uses a single shared bearer token for this initial deployment. This is not OAuth and is not a per-user identity system. Do not distribute the shared token to untrusted users. OAuth and per-user authorization remain separate work.
 
 ## Verify locally
 
@@ -68,12 +74,11 @@ KINETIQ currently bundles two Roblox skills:
 - `roblox-luau-engineering` — implementation planning, typed Luau practices, server/client ownership, and Studio verification.
 - `roblox-debugging-diagnosis` — evidence-led reproduction, root-cause tracing, focused fixes, and regression verification.
 
-MCP clients can list and filter skills, search metadata, retrieve the complete instructions for one skill, and check compatibility against an explicitly supplied platform, task category, and tool inventory. Search/list responses deliberately omit long instruction text; retrieval returns it. See [MCP tool reference](docs/MCP_TOOLS.md).
-
-A skill is guidance and metadata, not executable code. The catalogue does not prove a client has the named tools and does not make KINETIQ execute actions. Execution adapters and task orchestration are later phases.
+MCP clients can list and filter skills, search metadata, retrieve the complete instructions for one skill, and check compatibility against an explicitly supplied platform, task category, and tool inventory. A skill is guidance and metadata, not executable code. The catalogue does not prove a client has the named tools and does not make KINETIQ execute actions. Execution adapters and task orchestration are later phases.
 
 ## Configuration
 
+Local Node gateway:
 - `KINETIQ_AUTH_TOKEN` — required bearer credential; minimum 32 characters.
 - `KINETIQ_HOST` — loopback only; direct network binding is intentionally disabled.
 - `KINETIQ_PORT` — HTTP port (default `3333`).
@@ -81,6 +86,8 @@ A skill is guidance and metadata, not executable code. The catalogue does not pr
 - `KINETIQ_ALLOWED_ORIGINS` — comma-separated allowed browser origins.
 - `KINETIQ_MAX_BODY_BYTES` — request body limit.
 - `KINETIQ_TOOL_TIMEOUT_MS` — tool execution timeout.
+
+Hosted Cloudflare Worker uses the `KINETIQ_AUTH_TOKEN` Worker secret plus optional `KINETIQ_MAX_BODY_BYTES` and `KINETIQ_TOOL_TIMEOUT_MS` variables. See [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md).
 
 ## What's left to build
 
@@ -101,8 +108,9 @@ A skill is guidance and metadata, not executable code. The catalogue does not pr
 
 ## Security boundary and limitations
 
-- MCP requests require `Authorization: Bearer <token>`. The verifier stores a SHA-256 digest and compares fixed-size digests using a constant-time function; it does not retain the raw expected token.
+- MCP requests require `Authorization: Bearer <token>`. The local verifier stores a SHA-256 digest and compares fixed-size digests using a constant-time function; the Worker computes and compares SHA-256 digests using Web Crypto.
 - `/healthz` is intentionally unauthenticated and returns only process health.
-- Direct network binding remains disabled. The current HTTP server is loopback-only and does not terminate TLS. Do not expose it through a public tunnel or reverse proxy.
+- The local Node server remains loopback-only. The Cloudflare Worker terminates HTTPS at Cloudflare and requires a Worker secret for MCP calls.
 - This is static bearer-token authentication, not a full OAuth 2.1 authorization-server implementation. OAuth discovery, PKCE sign-in, refresh-token lifecycle and hosted identity-provider integration remain unimplemented.
 - The gateway currently has a JSON response path only; request-scoped SSE streaming, subscriptions and pagination are not implemented.
+- The hosted Worker reuses only the registered core and skill-catalogue tools. It does not connect to a developer's local PC or Roblox Studio and cannot execute game edits yet.
