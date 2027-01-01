@@ -1,6 +1,6 @@
 # Build progress
 
-**Current phase: Phase 8 — Studio perception (implementation and verification in progress).** Phases 0–7 have passed their automated CI exit checks; live Studio verification remains outstanding.
+**Current phase: Phase 9 — Execution verification and correction loops (not started).** Phases 0–8 pass their current automated CI exit checks. Live Roblox Studio verification and a safe write-capable adapter are still outstanding.
 
 ## Phase status
 
@@ -12,7 +12,7 @@
 - Phase 5 — Task orchestration, dependencies, state and recovery: automated checks passed; includes unique per-claim fencing tokens, bounded retries, lease recovery and downstream failure handling.
 - Phase 6 — Project indexing and context retrieval: automated tests passed; bounded read-only local indexing, search and exact-file retrieval.
 - Phase 7 — Roblox Studio adapter: automated tests passed; opt-in fixed-path stdio connector with read-only allowlist. Live Studio session verification remains outstanding.
-- Phase 8 — Studio perception: normalized state and console snapshot implemented in the current branch; CI verification pending. Screenshot/image observation remains unsupported.
+- Phase 8 — Studio perception: automated checks pass; normalized state and console snapshot are covered by fake-client integration tests. Live Studio verification and screenshot/image observation remain outstanding.
 - Phase 9 — Execution verification and correction loops: not started.
 - Phase 10 — End-to-end integration and reliability: not started.
 - Phase 11 — Deployment and operational documentation: not started.
@@ -38,7 +38,7 @@
 - Added built-in skills `roblox-luau-engineering` and `roblox-debugging-diagnosis`.
 - Added skill catalogue tests and an MCP-level test for list, metadata search, full retrieval and compatibility.
 - Updated the official MCP SDK smoke script to exercise all four skill tools.
-- Updated README, architecture/build plan, MCP tool reference, skill authoring guide and this progress record. Local verification: 17/17 Node regression tests passed, TypeScript check passed, SDK smoke script syntax check passed, token generator syntax check passed, and `git diff --check` passed. The official SDK/CI gate is still pending; Phase 4 remains open until that gate passes.
+- Updated README, architecture/build plan, MCP tool reference, skill authoring guide and this progress record. The official MCP TypeScript SDK interoperability gate has passed in GitHub Actions, including the current 57-test run.
 
 ## Phase 5 implementation scope
 
@@ -52,11 +52,15 @@ Project context is a local, read-only adapter enabled only when KINETIQ_PROJECT_
 
 The first Roblox Studio adapter is an opt-in local stdio client for the official built-in Studio MCP server. It launches only the documented Windows or macOS installation path, registers only a fixed read-only allowlist, rejects external schemas containing constraints KINETIQ cannot enforce, and never proxies editing or arbitrary Luau execution tools. Connection is explicit through `kinetiq_roblox_studio_connect`; no Studio process is spawned automatically. It requires KINETIQ to run on the same machine as Roblox Studio. The hosted Cloudflare Worker does not register or reach this adapter. CI uses an injected fake client and does not launch Roblox Studio. Phase 7 automated checks pass. A real Roblox Studio installation and live session still require manual verification.
 
-## Next phase
-
-Phase 8 will add normalized observations from allowed Studio state and console calls, with strict response-size limits and no write operations.
-
-
 ## Phase 8 implementation scope
 
-`kinetiq_roblox_studio_observe` calls only the read-only `get_studio_state` and `get_console_output` tools when their installed schemas accept `studio_id` without other required arguments. It returns a timestamped snapshot with separate state/console entries and an `unavailable` list when an observation cannot be safely requested. Each upstream response and the combined snapshot are bounded. It does not capture screenshots or change the place. Phase 8 remains open until CI passes.
+`kinetiq_roblox_studio_observe` calls only the read-only `get_studio_state` and `get_console_output` tools when their installed schemas accept `studio_id` without other required arguments. It returns a timestamped snapshot with separate state/console entries and an `unavailable` list when an observation cannot be safely requested. Each upstream response and the combined snapshot are bounded. It does not capture screenshots or change the place. Phase 8 automated exit criteria pass in GitHub Actions run [53173111005](https://github.com/devansh-ggW/KINETIQ/actions/runs/53173111005): 57/57 tests, typecheck, Wrangler dry-run, local Worker/website smoke, Node gateway startup and official MCP SDK interoperability. A live Studio install/session has not been tested.
+
+
+## Phase 9 — Execution verification and correction loops
+
+Not implemented. The current Roblox Studio adapter is deliberately read-only and CI uses a fake Studio client. A real, permission-scoped write adapter, a real Studio session, and an independent way to execute/inspect acceptance checks are prerequisites. Do not mark a task verified merely because an agent reports success; verification must be backed by observable test/Studio evidence. The Cloudflare Worker cannot perform local Studio writes or execute game edits.
+
+## Deployment gate
+
+The current open PRs are not merged. GitHub Actions is green on the feature branch, but Cloudflare's PR preview bot has reported `Failed / Not deployed` for PR #2 and for the last recorded PR #3 preview. The Cloudflare dashboard build logs are private to the connected account. Do not merge or deploy until those logs are inspected, the preview build passes, and the single `kinetiq-mcp` Worker is verified without breaking the website.
