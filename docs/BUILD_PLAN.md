@@ -44,3 +44,10 @@ Exit checks: skill definitions are validated and uniquely registered; list/searc
 The orchestration engine is a local Node capability backed by the existing atomic filesystem document store. A plan contains up to 100 named tasks and a directed acyclic dependency graph. Tasks are claimed only after all dependencies have succeeded. Each claim is a bounded lease owned by a worker identifier; only the current lease owner may complete or fail a task. Expired leases can be recovered. Retry counts are bounded per task, and exhausted failures recursively block downstream tasks. Task results are JSON-only and limited to 32 KiB.
 
 This is a single-process local queue, not a distributed scheduler. It does not execute arbitrary commands, perform remote filesystem access, or run engine operations. The Cloudflare Worker deliberately does not register these filesystem-backed tools. Future distributed execution requires a separately designed durable state backend and a local companion with explicit permissions.
+
+
+## Phase 6 — Local project context and indexing
+
+The project adapter is enabled only through the user's explicit KINETIQ_PROJECT_ROOT environment setting; MCP callers cannot provide arbitrary filesystem roots. It is read-only. The index stores relative paths, byte counts, modification times and SHA-256 hashes, not complete source contents. Search re-reads indexed files, ranks bounded excerpts and reports stale entries. File retrieval only accepts an exact path already indexed and rejects traversal, symlinks, excluded paths and changed content.
+
+The traversal is bounded to 500 text files, 128 KiB per file, 4 MiB total and depth 10. It excludes secrets and credential-like paths, private keys/certificates, binary content, symlinks, dependency folders and common generated/cache outputs. The adapter is local Node only; the Cloudflare Worker must not register it.

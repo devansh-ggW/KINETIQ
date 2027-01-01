@@ -35,6 +35,10 @@ Stateless Streamable HTTP, one `POST /mcp` endpoint, JSON responses. The gateway
 
 The gateway is verified against the official MCP TypeScript v2.6.0 client in GitHub Actions. See [CLIENT_VERIFICATION.md](CLIENT_VERIFICATION.md).
 
+## Project context (Phase 6)
+
+src/projects/indexer.ts is enabled only when KINETIQ_PROJECT_ROOT is explicitly configured. It walks a bounded read-only file allowlist, skips symbolic links, sensitive names, binaries and common generated directories, and stores only file metadata and hashes. Search reads indexed files and returns short excerpts; file retrieval checks the stored hash so callers are told to reindex when a file changes. Project tools are local-only and are not imported by the Cloudflare Worker.
+
 ## Task orchestration (Phase 5)
 
 `src/orchestration/engine.ts` validates dependency graphs, owns plan/task lifecycle transitions, leases work to named workers, enforces retry limits, recovers expired leases and blocks downstream tasks after terminal dependency failure. `src/orchestration/tools.ts` exposes these operations through the local Node MCP registry. The current implementation stores plans atomically as JSON documents using the existing `FileStore`. The store is single-process; multiple Node processes must not share the same data directory.

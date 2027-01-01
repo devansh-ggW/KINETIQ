@@ -40,6 +40,16 @@ These tools are registered by the local Node gateway only. They persist plans in
 
 The scheduler is single-process and filesystem-backed. It does not execute the task description, cancel an already running external process, or provide distributed locking. The Cloudflare Worker does not expose these tools.
 
+## Local project context tools
+
+These tools are registered only when KINETIQ_PROJECT_ROOT points to an explicitly configured local directory.
+
+- kinetiq_project_index scans bounded text files and stores paths, sizes, timestamps and hashes, not complete source contents.
+- kinetiq_project_search searches the latest index and returns short excerpts; stale files are skipped.
+- kinetiq_project_file_read retrieves one indexed file after path, root and content-hash checks.
+
+The adapter is read-only. It excludes .env files, credential-like filenames, private key/certificate files, symlinks, binary content, dependency folders and common build/cache outputs. Limits are 500 files, 128 KiB per file, 4 MiB total and depth 10. Reindex after changing the project. These tools run only in the local Node gateway; the Cloudflare Worker cannot see a local filesystem.
+
 ## Bundled skills
 
 - `roblox-luau-engineering` — practical workflow for inspecting and implementing typed Luau gameplay and infrastructure code.

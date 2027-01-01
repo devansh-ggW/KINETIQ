@@ -10,6 +10,8 @@ import { join } from 'node:path';
 import { FileStore } from './core/store.ts';
 import { TaskOrchestrator, type TaskPlan } from './orchestration/engine.ts';
 import { registerTaskTools } from './orchestration/tools.ts';
+import { ProjectIndexer, type ProjectIndexDocument } from './projects/indexer.ts';
+import { registerProjectTools } from './projects/tools.ts';
 
 const config = loadConfig(process.env);
 const logger = createLogger(config.logLevel);
@@ -21,6 +23,11 @@ registerSkillTools(registry, skills);
 const dataDir = process.env.KINETIQ_DATA_DIR || '.kinetiq';
 const taskOrchestrator = new TaskOrchestrator(new FileStore<TaskPlan>(join(dataDir, 'tasks')));
 registerTaskTools(registry, taskOrchestrator);
+const projectRoot = process.env.KINETIQ_PROJECT_ROOT?.trim();
+if (projectRoot) {
+  const projectIndexer = new ProjectIndexer(projectRoot, new FileStore<ProjectIndexDocument>(join(dataDir, 'projects')));
+  registerProjectTools(registry, projectIndexer);
+}
 
 const server = createHttpServer(config, { registry, logger, toolTimeoutMs: config.toolTimeoutMs });
 server.on('error', (error) => {

@@ -10,7 +10,7 @@
 - Phase 3 — Authentication: complete; mandatory bearer-token access, generated credentials, rejection tests, live HTTP verification and authenticated official SDK CI test passed.
 - Phase 4 — Skill catalogue: complete; catalogue tests and the official MCP SDK CI test passed, covering list, search, retrieval and compatibility for the two Roblox starter skills.
 - Phase 5 — Task orchestration, dependencies, state and recovery: implemented in a feature branch; awaiting automated verification and review.
-- Phase 6 — Project indexing and context retrieval: not started.
+- Phase 6 — Project indexing and context retrieval: implemented in the current development branch; CI verification pending.
 - Phase 7 — Execution adapters, beginning with Roblox Studio: not started.
 - Phase 8 — Scene, screenshot, log and runtime perception: not started.
 - Phase 9 — Execution verification and correction loops: not started.
@@ -44,6 +44,10 @@
 
 The local Node gateway now has a filesystem-backed orchestration engine with DAG validation, ordered task claims, per-worker expiring leases, bounded retries, terminal failure propagation, downstream blocking, result-size limits, plan cancellation and serialized in-process state mutations. The MCP tools are registered only in the local Node gateway; the Cloudflare Worker intentionally does not import filesystem-backed orchestration. Automated regression coverage is added for graph validation, dependency ordering, lease ownership, concurrency, retry/recovery, failure propagation, cancellation and result bounds. A separate MCP/HTTP integration test verifies tool discovery, creation, claiming, lease authorization, completion and persisted plan retrieval. Phase 5 remains open until CI and review pass.
 
+## Phase 6 implementation scope
+
+Project context is a local, read-only adapter enabled only when KINETIQ_PROJECT_ROOT is explicitly configured. It records paths, sizes, modification times and SHA-256 hashes, but does not persist source contents. It skips secrets, binaries, symbolic links, dependency folders and common generated directories; file counts and byte sizes are bounded. Search re-reads indexed files and skips stale content; exact file retrieval rejects traversal, symlinks, excluded paths and content that changed since indexing. The tools are registered only by the local Node gateway; the Cloudflare Worker does not expose them. Phase 6 remains open until CI and MCP verification pass.
+
 ## Next phase
 
-Phase 6 will add project context and indexing through an explicit local adapter. It must track the files it can access, enforce exclusions and keep all indexing on the user's machine; the hosted Worker cannot inspect local files.
+Phase 7 will define the engine adapter contract and first Roblox Studio integration. A controlled local bridge is required before any remote agent can inspect or modify a developer's local game project.

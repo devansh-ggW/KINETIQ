@@ -75,6 +75,12 @@ Task data is stored locally under `.kinetiq/tasks` by default. Set `KINETIQ_DATA
 
 Available local task tools: `kinetiq_task_plan_create`, `kinetiq_task_plan_get`, `kinetiq_task_claim`, `kinetiq_task_complete`, `kinetiq_task_fail`, `kinetiq_task_recover`, and `kinetiq_task_plan_cancel`.
 
+## Local project context
+
+Set KINETIQ_PROJECT_ROOT to one explicit project directory before launching the local Node gateway to enable project-context tools. KINETIQ never accepts a new root path from an MCP call. The index is read-only and bounded: it scans at most 500 text files, 128 KiB per file and 4 MiB total. It skips secrets, binary files, symlinks, dependency folders and common build/cache outputs. The index stores file paths, sizes, modification times and hashes, not complete source contents. Search returns short excerpts, and exact file retrieval only works for paths in the latest index. Reindex after changing project files.
+
+Available tools when KINETIQ_PROJECT_ROOT is configured: kinetiq_project_index, kinetiq_project_search and kinetiq_project_file_read. These tools do not execute commands or modify project files. They run only in the local Node gateway, not the Cloudflare Worker.
+
 ## Skill engine
 
 KINETIQ currently bundles two Roblox skills:
