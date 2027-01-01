@@ -1,6 +1,6 @@
 # Build progress
 
-**Current phase: Phase 5 — Local task orchestration (implemented in the current development branch; CI verification pending).** Phases 0–4 have passed their exit checks.
+**Current phase: Phase 6 — Local project context (implementation and verification in progress).** Phases 0–5 have passed their automated exit checks.
 
 ## Phase status
 
@@ -9,7 +9,7 @@
 - Phase 2 — MCP gateway: complete; independent official SDK client test passed in GitHub Actions (Node 24).
 - Phase 3 — Authentication: complete; mandatory bearer-token access, generated credentials, rejection tests, live HTTP verification and authenticated official SDK CI test passed.
 - Phase 4 — Skill catalogue: complete; catalogue tests and the official MCP SDK CI test passed, covering list, search, retrieval and compatibility for the two Roblox starter skills.
-- Phase 5 — Task orchestration, dependencies, state and recovery: implemented in a feature branch; awaiting automated verification and review.
+- Phase 5 — Task orchestration, dependencies, state and recovery: complete on the current development branch; GitHub Actions run 23 passed 36/36 tests, type-check, Wrangler dry-run, Worker smoke tests and official MCP SDK interoperability.
 - Phase 6 — Project indexing and context retrieval: implemented in the current development branch; CI verification pending.
 - Phase 7 — Execution adapters, beginning with Roblox Studio: not started.
 - Phase 8 — Scene, screenshot, log and runtime perception: not started.
