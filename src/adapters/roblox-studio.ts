@@ -233,6 +233,7 @@ export class RobloxStudioBridge {
   readonly #registry: Registry;
   readonly #factory: StudioClientFactory;
   #connection: ConnectedClient | undefined;
+  #connectPromise: Promise<RobloxStudioStatus> | undefined;
   #status: RobloxStudioStatus = {
     state: 'disconnected',
     exposedTools: [],
@@ -256,12 +257,34 @@ export class RobloxStudioBridge {
     if (this.#status.state === 'closed') {
       throw new KinetiqError('conflict', 'Roblox Studio bridge has been closed');
     }
+    if (this.#connectPromise) return this.#connectPromise;
 
+    const attempt = this.#connectInternal();
+    this.#connectPromise = attempt;
+    try {
+      return await attempt;
+    } finally {
+      if (this.#connectPromise === attempt) this.#connectPromise = undefined;
+    }
+  }
+
+  async #connectInternal(): Promise<RobloxStudioStatus> {
     this.#status = { state: 'connecting', exposedTools: [], skippedTools: [] };
+    let connection: ConnectedClient | undefined;
 
     try {
-      const connection = await this.#factory();
+      connection = await this.#factory();
+      if (this.#status.state === 'closed') {
+        await connection.close();
+        return this.status();
+      }
+
       const listed = await connection.client.listTools();
+      if (this.#status.state === 'closed') {
+        await connection.close();
+        return this.status();
+      }
+
       const exposed: string[] = [];
       const skipped: string[] = [];
 
@@ -299,15 +322,19 @@ export class RobloxStudioBridge {
       }
 
       this.#connection = connection;
+      connection = undefined;
       this.#status = { state: 'connected', exposedTools: exposed, skippedTools: skipped };
       return this.status();
     } catch (error) {
-      this.#status = {
-        state: 'error',
-        exposedTools: [],
-        skippedTools: [],
-        lastError: error instanceof Error ? error.message.slice(0, 300) : 'Studio connection failed',
-      };
+      await connection?.close().catch(() => undefined);
+      if (this.#status.state !== 'closed') {
+        this.#status = {
+          state: 'error',
+          exposedTools: [],
+          skippedTools: [],
+          lastError: error instanceof Error ? error.message.slice(0, 300) : 'Studio connection failed',
+        };
+      }
       throw new KinetiqError('config', this.#status.lastError ?? 'Studio connection failed');
     }
   }
