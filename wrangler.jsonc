@@ -1,9 +1,12 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "kinetiq-website",
+  "main": "./cloudflare/worker.ts",
   "compatibility_date": "2026-12-31",
   "assets": {
     "directory": "./website/site",
+    "binding": "ASSETS",
+    "run_worker_first": ["/mcp*", "/healthz"],
     "not_found_handling": "single-page-application"
   }
 }
