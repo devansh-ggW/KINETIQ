@@ -13,7 +13,7 @@
 - Phase 6 — Project indexing and context retrieval: automated tests passed; bounded read-only local indexing, search and exact-file retrieval.
 - Phase 7 — Roblox Studio adapter: automated tests passed; opt-in fixed-path stdio connector with read-only allowlist. Live Studio session verification remains outstanding.
 - Phase 8 — Studio perception: automated checks pass; normalized state and console snapshot are covered by fake-client integration tests. Live Studio verification and screenshot/image observation remain outstanding.
-- Phase 9 — Execution verification and correction loops: not started.
+- Phase 9 — Execution verification and correction loops: partial; an owner-allowlisted local check runner is implemented and awaiting CI. Independent Studio/game execution, evidence-backed verification and correction remain unimplemented.
 - Phase 10 — End-to-end integration and reliability: not started.
 - Phase 11 — Deployment and operational documentation: not started.
 
@@ -59,7 +59,7 @@ The first Roblox Studio adapter is an opt-in local stdio client for the official
 
 ## Phase 9 — Execution verification and correction loops
 
-Not implemented. The current Roblox Studio adapter is deliberately read-only and CI uses a fake Studio client. A real, permission-scoped write adapter, a real Studio session, and an independent way to execute/inspect acceptance checks are prerequisites. Do not mark a task verified merely because an agent reports success; verification must be backed by observable test/Studio evidence. The Cloudflare Worker cannot perform local Studio writes or execute game edits.
+Partial implementation: the local project check runner executes only owner-configured absolute executables with fixed argument arrays, no shell, bounded runtime/output, cancellation and credential redaction. No check definitions are enabled by default. It can run approved project validation checks but does not edit game files, call write-capable Studio tools, or prove an acceptance criterion by itself. The current Roblox Studio adapter remains read-only and CI uses a fake Studio client. A real, permission-scoped write adapter, a live Studio session, and observable independent acceptance tests are prerequisites for the full verification/correction loop. Do not mark a task verified merely because an agent reports success; verification must be backed by observable test/Studio evidence. The Cloudflare Worker cannot perform local Studio writes or execute game edits.
 
 ## Deployment gate
 
