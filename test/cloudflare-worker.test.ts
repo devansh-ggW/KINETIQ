@@ -178,6 +178,44 @@ test('MCP endpoint enforces method, content type, Accept, origin, path and body-
   assert.equal(unknownPath.status, 404);
 });
 
+test('MCP accepts encoded name headers and the site origin', async () => {
+  const uri = 'kinetiq://server/info';
+  const encodedUri = btoa(uri);
+  const version = '2026-07-28';
+  const response = await worker.fetch(
+    new Request('https://kinetiq.dewify.shop/mcp', {
+      method: 'POST',
+      headers: {
+        authorization: `Bearer ${TOKEN}`,
+        'content-type': 'application/json',
+        accept: 'application/json, text/event-stream',
+        origin: 'https://kinetiq.dewify.shop',
+        'mcp-protocol-version': version,
+        'mcp-method': 'resources/read',
+        'mcp-name': `=?base64?${encodedUri}?=`,
+      },
+      body: JSON.stringify({
+        jsonrpc: '2.0',
+        id: 7,
+        method: 'resources/read',
+        params: {
+          uri,
+          _meta: {
+            'io.modelcontextprotocol/protocolVersion': version,
+            'io.modelcontextprotocol/clientCapabilities': {},
+          },
+        },
+      }),
+    }),
+    makeEnv(),
+  );
+
+  assert.equal(response.status, 200);
+  const body = await response.json() as { result: { contents: { uri: string; text: string }[] } };
+  assert.equal(body.result.contents[0]?.uri, uri);
+  assert.match(body.result.contents[0]?.text ?? '', /version/);
+});
+
 test('malformed JSON returns a JSON-RPC parse error', async () => {
   const response = await worker.fetch(
     modernRequest('tools/list', {}, { body: '{' }),
