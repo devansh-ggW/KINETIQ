@@ -60,7 +60,7 @@ const TEXT_FILENAMES = new Set([
 ]);
 
 const EXCLUDED_DIRS = new Set([
-  '.git', '.kinetiq', '.next', '.nuxt', '.turbo', '.cache', '.idea',
+  '.git', '.kinetiq', '.next', '.nuxt', '.turbo', '.cache', '.idea', '.ssh', '.aws', '.azure', '.gnupg',
   'node_modules', 'bower_components', 'vendor', 'dist', 'build', 'out',
   'target', 'coverage', '.venv', 'venv', '__pycache__', 'bin', 'obj',
   'library', 'temp', 'logs', 'packages-cache',
@@ -73,7 +73,7 @@ const SENSITIVE_NAMES = new Set([
 ]);
 
 const SENSITIVE_EXTENSIONS = new Set([
-  '.pem', '.key', '.p12', '.pfx', '.p7b', '.p7c', '.jks', '.keystore',
+  '.pem', '.key', '.p12', '.pfx', '.p7b', '.p7c', '.jks', '.keystore', '.crt', '.cer', '.der', '.secret',
 ]);
 
 function assertText(value: unknown, label: string, max: number): asserts value is string {
@@ -107,8 +107,19 @@ function isExcludedPath(path: string): boolean {
   const name = parts[parts.length - 1]!.toLowerCase();
   if (name === '.env' || name.startsWith('.env.')) return true;
   if (SENSITIVE_NAMES.has(name)) return true;
+  if (/^(credentials?|secrets?|tokens?|passwords?)(?:[._-].*)?$/.test(name)) return true;
+  if (/^(?:service[-_.]?account|client[-_.]?secret)(?:[._-].*)?$/.test(name)) return true;
   if (SENSITIVE_EXTENSIONS.has(extname(name))) return true;
   return false;
+}
+
+function redactSensitiveContent(content: string): string {
+  const assignment = /(["']?(?:api[_-]?key|access[_-]?token|refresh[_-]?token|auth[_-]?token|client[_-]?secret|secret|password|private[_-]?key)["']?\\s*[:=]\\s*)(["']?)[^\\s"'#]+/gim;
+  const redactedAssignments = content.replace(assignment, '$1[REDACTED]');
+  return redactedAssignments.replace(
+    /-----BEGIN [A-Z ]*PRIVATE KEY-----[\\s\\S]*?-----END [A-Z ]*PRIVATE KEY-----/g,
+    '[REDACTED PRIVATE KEY BLOCK]',
+  );
 }
 
 function isTextFile(path: string): boolean {
@@ -154,7 +165,13 @@ export class ProjectIndexer {
     let skippedFiles = 0;
 
     const visit = async (directory: string, depth: number): Promise<void> => {
-      const entries = await readdir(directory, { withFileTypes: true });
+      let entries;
+      try {
+        entries = await readdir(directory, { withFileTypes: true });
+      } catch {
+        skippedFiles += 1;
+        return;
+      }
       entries.sort((left, right) => left.name.localeCompare(right.name, 'en'));
 
       for (const entry of entries) {
@@ -403,7 +420,7 @@ export class ProjectIndexer {
         throw new KinetiqError('invalid_input', 'Project file is not valid UTF-8 text');
       }
 
-      return { bytes, content, modifiedAt: stat.mtimeMs };
+      return { bytes, content: redactSensitiveContent(content), modifiedAt: stat.mtimeMs };
     } finally {
       await handle.close();
     }
