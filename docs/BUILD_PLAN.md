@@ -56,3 +56,8 @@ The traversal is bounded to 500 text files, 128 KiB per file, 4 MiB total and de
 ## Phase 7 — Local Roblox Studio adapter
 
 Build an opt-in, local stdio client for the official built-in Roblox Studio MCP server. Spawn only the documented Windows `mcp.bat` or macOS `StudioMCP` path; never accept executable paths, arguments or arbitrary commands from MCP callers. Use an explicit allowlist of read-only tools only. Skip upstream tools whose schemas cannot be represented fully by KINETIQ's validator. Never proxy editing, asset insertion, script execution or arbitrary Luau operations. A real Studio install and same-machine process are required for live verification; CI must use a fake client. The Cloudflare Worker must not import this adapter.
+
+
+## Phase 8 — Studio perception
+
+Use only the official read-only `get_studio_state` and `get_console_output` operations to build a normalized snapshot. Pass only the caller-supplied `studio_id`; do not infer additional required arguments. If the connected Studio version uses a schema with additional required parameters, report that observation as unavailable. Bound both each raw response and the combined snapshot. Screenshots, image interpretation and scene capture are not implemented in this phase.
