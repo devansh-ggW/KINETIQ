@@ -12,6 +12,7 @@ import { TaskOrchestrator, type TaskPlan } from './orchestration/engine.ts';
 import { registerTaskTools } from './orchestration/tools.ts';
 import { ProjectIndexer, type ProjectIndexDocument } from './projects/indexer.ts';
 import { registerProjectTools } from './projects/tools.ts';
+import { parseProjectChecks, ProjectCheckRunner, registerProjectCheckTools } from './projects/checks.ts';
 import { RobloxStudioBridge } from './adapters/roblox-studio.ts';
 
 const config = loadConfig(process.env);
@@ -28,6 +29,10 @@ const projectRoot = process.env.KINETIQ_PROJECT_ROOT?.trim();
 if (projectRoot) {
   const projectIndexer = new ProjectIndexer(projectRoot, new FileStore<ProjectIndexDocument>(join(dataDir, 'projects')));
   registerProjectTools(registry, projectIndexer);
+  const configuredChecks = parseProjectChecks(process.env.KINETIQ_PROJECT_CHECKS);
+  if (configuredChecks.length > 0) {
+    registerProjectCheckTools(registry, new ProjectCheckRunner(projectRoot, configuredChecks));
+  }
 }
 
 const robloxStudioBridge = process.env.KINETIQ_ROBLOX_STUDIO_ENABLED === 'true'
