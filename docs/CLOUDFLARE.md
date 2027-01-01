@@ -30,13 +30,11 @@ The hosted MCP endpoint deliberately fails closed until a valid secret is set.
 
    If using the Cloudflare dashboard, open the existing Worker, go to **Settings → Variables and Secrets**, add `KINETIQ_AUTH_TOKEN` as a **Secret**, and save.
 
-3. Deploy the Worker using the existing project deployment command:
+3. Merge the reviewed pull request into the production branch configured under **Cloudflare Dashboard → Workers & Pages → kinetiq-website → Settings → Build → Branch control** (usually `main`). With Workers Builds Git integration, a push to that production branch automatically runs the configured build and deploy commands. Do not run `npx wrangler deploy` manually when this automatic deployment is active.
 
-   ```sh
-   npx wrangler deploy
-   ```
+   Commits on `feature/cloudflare-mcp` do not update the production hostname. They create/update a preview only when Preview Builds are enabled. Check the preview build result before merging.
 
-   For a Git-connected deployment, ensure the secret is configured on the same Worker/environment before the next deployment.
+   Ensure the `KINETIQ_AUTH_TOKEN` secret is configured on the production Worker before the production deployment. If it is missing, the website remains served, but `/mcp` deliberately returns `503 server_not_configured` until the secret is added.
 
 ## Optional limits
 
