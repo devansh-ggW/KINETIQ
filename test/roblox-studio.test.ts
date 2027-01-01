@@ -316,3 +316,114 @@ test('Studio response size limit includes both structured content and text block
   );
   await bridge.close();
 });
+
+
+test('Studio observation normalizes read-only state and console output', async () => {
+  const registry = new Registry();
+  const calls: { name: string; arguments: Record<string, unknown> }[] = [];
+  const bridge = new RobloxStudioBridge(registry, {
+    createClient: async () => ({
+      client: {
+        connect: async () => {},
+        close: async () => {},
+        listTools: async () => ({
+          tools: [
+            {
+              name: 'get_studio_state',
+              inputSchema: {
+                type: 'object',
+                properties: { studio_id: { type: 'string' } },
+                required: ['studio_id'],
+                additionalProperties: false,
+              },
+            },
+            {
+              name: 'get_console_output',
+              inputSchema: {
+                type: 'object',
+                properties: { studio_id: { type: 'string' } },
+                required: ['studio_id'],
+                additionalProperties: false,
+              },
+            },
+          ],
+        }),
+        callTool: async (input) => {
+          calls.push(input);
+          return {
+            structuredContent: input.name === 'get_studio_state'
+              ? { placeName: 'Test Place', isPlaying: false }
+              : { entries: [{ level: 'error', message: 'Example diagnostic' }] },
+          };
+        },
+      },
+      close: async () => {},
+    }),
+  });
+
+  await bridge.connect();
+  const observe = registry.tools.get('kinetiq_roblox_studio_observe');
+  assert.ok(observe);
+  const snapshot = await observe.handler(
+    { studioId: 'studio-123' },
+    new AbortController().signal,
+  );
+
+  assert.equal(snapshot.studioId, 'studio-123');
+  assert.equal(typeof snapshot.observedAt, 'string');
+  assert.deepEqual(snapshot.unavailable, []);
+  assert.deepEqual(
+    (snapshot.observations as Record<string, { structuredContent: unknown }>).studioState.structuredContent,
+    { placeName: 'Test Place', isPlaying: false },
+  );
+  assert.deepEqual(
+    (snapshot.observations as Record<string, { structuredContent: unknown }>).consoleOutput.structuredContent,
+    { entries: [{ level: 'error', message: 'Example diagnostic' }] },
+  );
+  assert.deepEqual(calls, [
+    { name: 'get_studio_state', arguments: { studio_id: 'studio-123' } },
+    { name: 'get_console_output', arguments: { studio_id: 'studio-123' } },
+  ]);
+  await bridge.close();
+});
+
+test('Studio observation reports tools with unsupported required arguments as unavailable', async () => {
+  const registry = new Registry();
+  const bridge = new RobloxStudioBridge(registry, {
+    createClient: async () => ({
+      client: {
+        connect: async () => {},
+        close: async () => {},
+        listTools: async () => ({
+          tools: [
+            {
+              name: 'get_studio_state',
+              inputSchema: {
+                type: 'object',
+                properties: {
+                  studio_id: { type: 'string' },
+                  detail_level: { type: 'string' },
+                },
+                required: ['studio_id', 'detail_level'],
+                additionalProperties: false,
+              },
+            },
+          ],
+        }),
+        callTool: async () => ({ structuredContent: { unexpected: true } }),
+      },
+      close: async () => {},
+    }),
+  });
+
+  await bridge.connect();
+  const observe = registry.tools.get('kinetiq_roblox_studio_observe');
+  assert.ok(observe);
+  const snapshot = await observe.handler(
+    { studioId: 'studio-123' },
+    new AbortController().signal,
+  );
+  assert.deepEqual(snapshot.observations, {});
+  assert.deepEqual(snapshot.unavailable, ['get_studio_state', 'get_console_output']);
+  await bridge.close();
+});
