@@ -36,14 +36,16 @@ class RpcError extends Error {
   }
 }
 
-export const errorReply = (status: number, code: number, message: string, id: Id = null, data?: unknown): Reply => ({
-  status,
-  body: { jsonrpc: '2.0', id, error: { code, message, ...(data === undefined ? {} : { data }) } },
-});
-
 function decodeHeader(value: string): string {
   const match = /^=\?base64\?(.*)\?=$/.exec(value);
-  return match ? Buffer.from(match[1]!, 'base64').toString('utf8') : value;
+  if (!match) return value;
+  try {
+    const binary = atob(match[1]!);
+    const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0));
+    return new TextDecoder().decode(bytes);
+  } catch {
+    return value;
+  }
 }
 
 /** Checks the 2026-07-28 per-request metadata and its mirrored headers. */
