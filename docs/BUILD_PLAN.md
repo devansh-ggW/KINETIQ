@@ -5,7 +5,7 @@ Repository inspection identified a small TypeScript modular monolith with a cust
 ## Architecture decisions
 
 - TypeScript runs directly in Node >= 22.18 using built-in type stripping; no compile step.
-- Runtime dependencies remain Node built-ins. The official MCP TypeScript v2 client is a development dependency used for independent interoperability tests.
+- The core runtime uses Node built-ins. The optional local Roblox Studio stdio adapter dynamically loads `@modelcontextprotocol/client` (a runtime dependency) only after explicit opt-in; the same package is used by the independent interoperability tests.
 - Tests use `node:test`.
 - MCP protocol target: 2026-07-28, plus legacy 2025-11-25 and 2025-06-18 support.
 - Authentication uses a replaceable `AccessTokenVerifier` interface. The current implementation is a static bearer token for local/private deployments; an OAuth/JWT verifier can be added without changing request routing.
