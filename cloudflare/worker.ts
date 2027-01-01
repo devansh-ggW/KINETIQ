@@ -13,6 +13,8 @@ export interface WorkerEnv {
   };
   /** Set with a Cloudflare Worker secret. Never store this in source control. */
   KINETIQ_AUTH_TOKEN?: string;
+  /** Optional comma-separated exact origins allowed to send MCP requests. */
+  KINETIQ_ALLOWED_ORIGINS?: string;
   /** Optional integer from 1,024 through 16,777,216. Defaults to 1 MiB. */
   KINETIQ_MAX_BODY_BYTES?: string;
   /** Optional integer from 1 through 600,000. Defaults to 30 seconds. */
@@ -82,11 +84,27 @@ function acceptsMcpResponse(value: string | null): boolean {
   return accepted.has('application/json') && accepted.has('text/event-stream');
 }
 
-function hasAllowedOrigin(request: Request): boolean {
+function hasAllowedOrigin(request: Request, configuredOrigins?: string): boolean {
   const origin = request.headers.get('origin');
   if (origin === null) return true;
   try {
-    return new URL(origin).origin === new URL(request.url).origin;
+    const requestOrigin = new URL(request.url).origin;
+    const suppliedOrigin = new URL(origin).origin;
+    const allowed = new Set([requestOrigin]);
+
+    for (const entry of configuredOrigins?.split(',') ?? []) {
+      const candidate = entry.trim();
+      if (!candidate) continue;
+      try {
+        const parsed = new URL(candidate);
+        // Accept origins only, not paths, credentials or query strings.
+        if (parsed.origin === candidate) allowed.add(parsed.origin);
+      } catch {
+        // Ignore malformed entries. A bad allowlist item must not widen access.
+      }
+    }
+
+    return allowed.has(suppliedOrigin);
   } catch {
     return false;
   }
@@ -154,7 +172,7 @@ function toProtocolHeaders(headers: Headers): Record<string, string> {
 }
 
 async function handleMcp(request: Request, env: WorkerEnv): Promise<Response> {
-  if (!hasAllowedOrigin(request)) {
+  if (!hasAllowedOrigin(request, env.KINETIQ_ALLOWED_ORIGINS)) {
     return jsonResponse(403, { error: 'forbidden_origin' });
   }
 
