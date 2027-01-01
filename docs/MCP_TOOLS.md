@@ -60,6 +60,16 @@ These tools are registered only when `KINETIQ_PROJECT_ROOT` points to an explici
 
 The adapter is read-only. It excludes `.env` files, credential-like filenames and directories, private key/certificate files, symlinks, binary content, dependency folders and common build/cache outputs. Credential-like assignments and PEM private-key blocks are redacted from returned text. Limits are 500 files, 128 KiB per file, 4 MiB total and depth 10. Reindex after changing the project. These tools run only in the local Node gateway; the Cloudflare Worker cannot see a local filesystem.
 
+## Roblox Studio local tools
+
+These tools are registered only when `KINETIQ_ROBLOX_STUDIO_ENABLED=true` is set in the local Node gateway process and a caller invokes `kinetiq_roblox_studio_connect`.
+
+- `kinetiq_roblox_studio_connect` starts the official local Studio MCP client and exposes supported read-only tools.
+- `kinetiq_roblox_studio_status` reports connection state and the names of tools exposed.
+- `kinetiq_roblox_list_roblox_studios`, `kinetiq_roblox_get_studio_state`, `kinetiq_roblox_get_console_output`, `kinetiq_roblox_script_read`, `kinetiq_roblox_script_search`, `kinetiq_roblox_script_grep`, `kinetiq_roblox_search_game_tree` and `kinetiq_roblox_inspect_instance` are proxied only when the official server offers a supported input schema.
+
+The adapter skips all other tools, including write and execution operations. It uses fixed documented Windows/macOS install paths, runs only on the same computer as Studio, and is not reachable from the hosted Worker. CI uses a fake client; manual Studio verification is still required.
+
 ## Bundled skills
 
 - `roblox-luau-engineering` — practical workflow for inspecting and implementing typed Luau gameplay and infrastructure code.
