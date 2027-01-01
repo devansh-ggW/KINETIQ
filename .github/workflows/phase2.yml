@@ -10,7 +10,7 @@ on:
 jobs:
   verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -22,6 +22,8 @@ jobs:
         run: npm test
       - name: Type check
         run: npm run typecheck
+      - name: Build the Cloudflare Worker without deploying
+        run: npx --yes wrangler@latest deploy --dry-run
       - name: Start KINETIQ
         env:
           KINETIQ_AUTH_TOKEN: ci-only-token-not-for-production-000000000000
