@@ -35,6 +35,10 @@ Stateless Streamable HTTP, one `POST /mcp` endpoint, JSON responses. The gateway
 
 The gateway is verified against the official MCP TypeScript v2.6.0 client in GitHub Actions. See [CLIENT_VERIFICATION.md](CLIENT_VERIFICATION.md).
 
+## Roblox Studio local adapter (Phase 7)
+
+`src/adapters/roblox-studio.ts` is an opt-in Node-only connector to the official Roblox Studio MCP stdio process. It uses fixed documented install paths for Windows and macOS, lazy-loads the official MCP client only when the local owner explicitly connects, and only registers a fixed read-only allowlist. Tool schemas with unsupported validation features are skipped rather than weakened. Write and execution tools are never registered. The Cloudflare Worker does not import this adapter.
+
 ## Project context (Phase 6)
 
 src/projects/indexer.ts is enabled only when KINETIQ_PROJECT_ROOT is explicitly configured. It walks a bounded read-only file allowlist, skips symbolic links, sensitive names, binaries and common generated directories, and stores only file metadata and hashes. Search reads indexed files and returns short excerpts; file retrieval checks the stored hash so callers are told to reindex when a file changes. Project tools are local-only and are not imported by the Cloudflare Worker.
