@@ -8,6 +8,9 @@ import { loadConfig } from '../src/core/config.ts';
 import { createLogger } from '../src/core/logger.ts';
 import { Registry } from '../src/core/registry.ts';
 import { createHttpServer } from '../src/mcp/http.ts';
+import { registerBuiltinSkills } from '../src/skills/builtins.ts';
+import { SkillCatalog } from '../src/skills/catalog.ts';
+import { registerSkillTools } from '../src/skills/tools.ts';
 
 const TEST_TOKEN = 'test-only-kinetiq-token-00000000000000000000';
 let server: Server;
@@ -17,6 +20,9 @@ before(async () => {
   const config = loadConfig({ KINETIQ_AUTH_TOKEN: TEST_TOKEN, KINETIQ_PORT: '0', KINETIQ_MAX_BODY_BYTES: '4096' });
   const registry = new Registry();
   registerBuiltins(registry);
+  const skills = new SkillCatalog();
+  registerBuiltinSkills(skills);
+  registerSkillTools(registry, skills);
   registry.addTool({ name: 'slow', description: 'never ends', inputSchema: { type: 'object' }, handler: () => new Promise(() => {}) });
   registry.addTool({ name: 'boom', description: 'throws', inputSchema: { type: 'object' }, handler: async () => { throw new Error('secret detail'); } });
   server = createHttpServer(config, { registry, logger: createLogger('error', () => {}), toolTimeoutMs: 50 });
@@ -117,4 +123,29 @@ test('transport guards', async () => {
   assert.equal((await http('{}', { 'content-type': 'application/jsonx' })).status, 415);
   assert.equal((await http(JSON.stringify('x'.repeat(5000)))).status, 413);
   assert.equal((await http('', { authorization: '' }, 'GET', '/healthz')).status, 200);
+});
+
+
+test('skill tools list, search, retrieve instructions and check compatibility', async () => {
+  const listed = await modern('tools/list');
+  const names = listed.body.result.tools.map((tool: any) => tool.name);
+  assert.ok(names.includes('kinetiq_skills_list'));
+  assert.ok(names.includes('kinetiq_skills_search'));
+  assert.ok(names.includes('kinetiq_skill_get'));
+  assert.ok(names.includes('kinetiq_skill_check_compatibility'));
+
+  const search = await modern('tools/call', { name: 'kinetiq_skills_search', arguments: { query: 'server-authoritative state' } });
+  assert.equal(search.body.result.structuredContent.total, 1);
+  assert.equal(search.body.result.structuredContent.skills[0].id, 'roblox-luau-engineering');
+  assert.equal('instructions' in search.body.result.structuredContent.skills[0], false);
+
+  const retrieved = await modern('tools/call', { name: 'kinetiq_skill_get', arguments: { skillId: 'roblox-luau-engineering' } });
+  assert.match(retrieved.body.result.structuredContent.instructions, /Required workflow/);
+  assert.ok(retrieved.body.result.structuredContent.instructions.length > 1000);
+
+  const compatibility = await modern('tools/call', { name: 'kinetiq_skill_check_compatibility', arguments: {
+    skillId: 'roblox-debugging-diagnosis', platform: 'roblox', taskCategory: 'error-diagnosis', availableTools: ['Roblox_Studio', 'browse'],
+  } });
+  assert.equal(compatibility.body.result.structuredContent.compatible, true);
+  assert.deepEqual(compatibility.body.result.structuredContent.warnings, []);
 });

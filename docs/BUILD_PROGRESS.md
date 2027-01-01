@@ -1,6 +1,6 @@
 # Build progress
 
-**Current phase: Phase 4 — Skill engine (not started).** Phases 0–3 have passed their exit checks.
+**Current phase: Phase 4 — Skill engine (implementation and verification in progress).** Phases 0–3 have passed their exit checks.
 
 ## Phase status
 
@@ -8,7 +8,7 @@
 - Phase 1 — Core foundations: complete; core regression suite passes.
 - Phase 2 — MCP gateway: complete; independent official SDK client test passed in GitHub Actions (Node 24).
 - Phase 3 — Authentication: complete; mandatory bearer-token access, generated credentials, rejection tests, live HTTP verification and authenticated official SDK CI test passed.
-- Phase 4 — Skill registration, discovery, retrieval and compatibility: not started.
+- Phase 4 — Skill catalogue: implemented locally; local regression suite (17 tests) and type-check pass; official SDK/CI gate pending. Includes list, search, full retrieval, compatibility, and two Roblox starter skills.
 - Phase 5 — Task orchestration, dependencies, state and recovery: not started.
 - Phase 6 — Project indexing and context retrieval: not started.
 - Phase 7 — Execution adapters, beginning with Roblox Studio: not started.
@@ -22,18 +22,24 @@
 - GitHub Actions run: [53006615434](https://github.com/devansh-ggW/KINETIQ/actions/runs/53006615434) — success.
 - Node 24 CI passed dependency installation, 10 regression tests, type-checking, server startup, and the independent official MCP TypeScript SDK v2.6.0 interoperability test.
 - The official client negotiated the modern protocol, discovered `kinetiq_ping`, invoked it, read the server-info resource, and retrieved the connection-test prompt.
-- Local Node 22.16.0 checks were also run with `--experimental-strip-types`; 10/10 tests passed before Phase 3 changes.
 
 ## Phase 3 completion record — 2026-12-31
 
-- Added `AccessTokenVerifier` and `StaticBearerTokenVerifier` in `src/core/auth.ts`. The verifier hashes the configured token and candidate token with SHA-256 and uses `timingSafeEqual` on fixed-size digests.
-- `KINETIQ_AUTH_TOKEN` is required and must be at least 32 characters. Server startup fails closed when missing or too short.
-- `scripts/generate-auth-token.mjs` prints a fresh 256-bit random token once; it never writes the credential into the repository.
-- `/mcp` rejects missing, malformed and incorrect bearer credentials with HTTP 401, a `WWW-Authenticate` challenge, and a non-sensitive error body. Authentication happens before body parsing. `/healthz` remains public and exposes only `{ status: "ok" }`.
-- Loopback-only host binding remains enforced. This server does not yet support TLS/network binding or OAuth 2.1 discovery/authorization.
-- The official SDK smoke test and CI workflow send the configured bearer token. [GitHub Actions run 53008546720](https://github.com/devansh-ggW/KINETIQ/actions/runs/53008546720) — success on Node 24, including dependency installation, 12 regression tests, type check, server startup, authenticated official SDK discovery/invocation/resource/prompt checks, and cleanup.
-- Local live HTTP verification confirmed `/mcp` returns 401 for missing/wrong credentials and 200 for valid credentials; `/healthz` returned 200 without auth. The test token was not present in server logs.
+- GitHub Actions run: [53008546720](https://github.com/devansh-ggW/KINETIQ/actions/runs/53008546720) — success.
+- `KINETIQ_AUTH_TOKEN` is required; the verifier stores a SHA-256 digest and uses constant-time digest comparison.
+- Missing, malformed and incorrect bearer credentials are rejected with HTTP 401 before request-body parsing. `/healthz` remains public and returns only process health.
+- The official SDK CI client authenticates with the CI token and successfully discovers, invokes, reads and retrieves the Phase 2 capabilities.
+- Loopback-only host binding remains enforced. This is static bearer authentication, not OAuth 2.1 or a public deployment solution.
 
-## Next phases
+## Phase 4 implementation record — 2026-12-31
 
-Phase 4 will add a skill catalogue with metadata, search/filter, full instruction retrieval and compatibility checks, plus initial Roblox Luau engineering and debugging skills. No Phase 4 code has been started. Phase 4 begins only after the Phase 3 authenticated CI gate passed.
+- Added `SkillCatalog` with validated registration, duplicate rejection, filtered listing/search, complete instruction retrieval and compatibility evaluation.
+- Added MCP tools: `kinetiq_skills_list`, `kinetiq_skills_search`, `kinetiq_skill_get`, and `kinetiq_skill_check_compatibility`.
+- Added built-in skills `roblox-luau-engineering` and `roblox-debugging-diagnosis`.
+- Added skill catalogue tests and an MCP-level test for list, metadata search, full retrieval and compatibility.
+- Updated the official MCP SDK smoke script to exercise all four skill tools.
+- Updated README, architecture/build plan, MCP tool reference, skill authoring guide and this progress record. Local verification: 17/17 Node regression tests passed, TypeScript check passed, SDK smoke script syntax check passed, token generator syntax check passed, and `git diff --check` passed. The official SDK/CI gate is still pending; Phase 4 remains open until that gate passes.
+
+## Next phase
+
+Phase 5 will implement task orchestration: task decomposition, explicit dependencies, lifecycle state transitions and recovery. It will not include execution adapters, scene perception or the full verification/correction loop; those remain later phases.

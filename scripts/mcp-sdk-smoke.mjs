@@ -35,7 +35,7 @@ try {
   assert.equal(resource.contents[0]?.mimeType, 'application/json');
   assert.deepEqual(JSON.parse(resource.contents[0]?.text ?? 'null'), {
     version: '0.1.0',
-    features: ['mcp'],
+    features: ['mcp', 'skill-catalog'],
   });
 
   const { prompts } = await client.listPrompts();
@@ -43,12 +43,48 @@ try {
   const prompt = await client.getPrompt({ name: 'connection_test' });
   assert.match(prompt.messages[0]?.content?.text ?? '', /kinetiq_ping/);
 
+  const skillList = await client.callTool({
+    name: 'kinetiq_skills_list',
+    arguments: { platform: 'roblox' },
+  });
+  assert.notEqual(skillList.isError, true);
+  assert.equal(skillList.structuredContent.total, 2);
+
+  const skillSearch = await client.callTool({
+    name: 'kinetiq_skills_search',
+    arguments: { query: 'server-authoritative state', platform: 'roblox' },
+  });
+  assert.notEqual(skillSearch.isError, true);
+  assert.equal(skillSearch.structuredContent.skills[0].id, 'roblox-luau-engineering');
+  assert.equal('instructions' in skillSearch.structuredContent.skills[0], false);
+
+  const skill = await client.callTool({
+    name: 'kinetiq_skill_get',
+    arguments: { skillId: 'roblox-luau-engineering' },
+  });
+  assert.notEqual(skill.isError, true);
+  assert.match(skill.structuredContent.instructions, /Required workflow/);
+
+  const compatibility = await client.callTool({
+    name: 'kinetiq_skill_check_compatibility',
+    arguments: {
+      skillId: 'roblox-debugging-diagnosis',
+      platform: 'roblox',
+      taskCategory: 'error-diagnosis',
+      availableTools: ['Roblox_Studio', 'browse'],
+    },
+  });
+  assert.notEqual(compatibility.isError, true);
+  assert.equal(compatibility.structuredContent.compatible, true);
+
   console.log(JSON.stringify({
     endpoint,
     protocolEra: client.getProtocolEra(),
     tools: tools.map((tool) => tool.name),
     resource: 'kinetiq://server/info',
     prompt: 'connection_test',
+    skillIds: skillList.structuredContent.skills.map((skill) => skill.id),
+    compatibility: compatibility.structuredContent.compatible,
     ping: ping.structuredContent,
     status: 'passed',
   }, null, 2));

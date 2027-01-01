@@ -32,3 +32,7 @@ The HTTP listener still refuses non-loopback binding. KINETIQ does not terminate
 Stateless Streamable HTTP, one `POST /mcp` endpoint, JSON responses. The gateway supports modern 2026-07-28 per-request metadata and legacy 2025-11-25 / 2025-06-18 initialize-based clients. It does not issue protocol sessions. JSON-only replies, no subscriptions and no pagination are current limitations.
 
 The gateway is verified against the official MCP TypeScript v2.6.0 client in GitHub Actions. See [CLIENT_VERIFICATION.md](CLIENT_VERIFICATION.md).
+
+## Skill catalogue (Phase 4)
+
+`src/skills/catalog.ts` owns skill validation, uniqueness, metadata listing/search, full retrieval and compatibility evaluation. `src/skills/builtins.ts` registers the initial Roblox Luau engineering and debugging/diagnosis instruction packages. `src/skills/tools.ts` exposes list, search, get and compatibility MCP tools through the shared core registry. The HTTP transport remains unchanged. Skill instructions are data delivered to connected agents; this phase does not execute instructions or interact with Roblox Studio.

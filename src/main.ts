@@ -3,11 +3,17 @@ import { loadConfig } from './core/config.ts';
 import { createLogger } from './core/logger.ts';
 import { Registry } from './core/registry.ts';
 import { createHttpServer } from './mcp/http.ts';
+import { registerBuiltinSkills } from './skills/builtins.ts';
+import { SkillCatalog } from './skills/catalog.ts';
+import { registerSkillTools } from './skills/tools.ts';
 
 const config = loadConfig(process.env);
 const logger = createLogger(config.logLevel);
 const registry = new Registry();
 registerBuiltins(registry);
+const skills = new SkillCatalog();
+registerBuiltinSkills(skills);
+registerSkillTools(registry, skills);
 
 const server = createHttpServer(config, { registry, logger, toolTimeoutMs: config.toolTimeoutMs });
 server.on('error', (error) => {

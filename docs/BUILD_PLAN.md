@@ -33,3 +33,7 @@ Repository inspection identified a small TypeScript modular monolith with a cust
 - Full OAuth 2.1 authorization-server discovery, PKCE sign-in, token refresh and hosted identity-provider integration require a deployment and identity-provider decision. Static bearer authentication does not claim to provide those features.
 - Public remote deployment requires HTTPS/TLS termination, host/origin review, rate limiting, and an operational secret-rotation strategy. The current server refuses non-loopback binding.
 - Phase 7 requires Roblox Studio and an existing Roblox MCP bridge for live adapter verification.
+
+## Phase 4 — Skill engine
+
+Exit checks: skill definitions are validated and uniquely registered; list/search return compact metadata with filters; retrieval returns the complete instructions for an exact skill ID; compatibility checks evaluate platform, task category and caller-supplied tools; built-in Roblox engineering and debugging skills have meaningful instructions; MCP and catalogue regression tests pass; the official MCP TypeScript SDK discovers and uses the new tools in CI. The catalogue must not claim to execute tasks or inspect a client's tool inventory automatically.

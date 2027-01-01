@@ -23,7 +23,7 @@ export function registerBuiltins(registry: Registry): void {
     name: 'server-info',
     description: 'KINETIQ version and implemented features.',
     mimeType: 'application/json',
-    read: async () => JSON.stringify({ version: VERSION, features: ['mcp'] }),
+    read: async () => JSON.stringify({ version: VERSION, features: ['mcp', 'skill-catalog'] }),
   });
   registry.addPrompt({
     name: 'connection_test',
