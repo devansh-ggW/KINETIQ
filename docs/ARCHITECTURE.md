@@ -35,6 +35,10 @@ Stateless Streamable HTTP, one `POST /mcp` endpoint, JSON responses. The gateway
 
 The gateway is verified against the official MCP TypeScript v2.6.0 client in GitHub Actions. See [CLIENT_VERIFICATION.md](CLIENT_VERIFICATION.md).
 
+## Studio perception (Phase 8)
+
+`kinetiq_roblox_studio_observe` combines the built-in `get_studio_state` and `get_console_output` read operations when their validated schemas support a call using only `studio_id`. Results are timestamped, size-limited and reported separately; unsupported observations are listed rather than guessed. Screenshot/image observation is not implemented. This tool has no write capability.
+
 ## Roblox Studio local adapter (Phase 7)
 
 `src/adapters/roblox-studio.ts` is an opt-in Node-only connector to the official Roblox Studio MCP stdio process. It uses fixed documented install paths for Windows and macOS, lazy-loads the official MCP client only when the local owner explicitly connects, and only registers a fixed read-only allowlist. Tool schemas with unsupported validation features are skipped rather than weakened. Write and execution tools are never registered. The Cloudflare Worker does not import this adapter.
