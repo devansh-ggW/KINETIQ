@@ -51,3 +51,8 @@ This is a single-process local queue, not a distributed scheduler. It does not e
 The project adapter is enabled only through the user's explicit KINETIQ_PROJECT_ROOT environment setting; MCP callers cannot provide arbitrary filesystem roots. It is read-only. The index stores relative paths, byte counts, modification times and SHA-256 hashes, not complete source contents. Search re-reads indexed files, ranks bounded excerpts and reports stale entries. File retrieval only accepts an exact path already indexed and rejects traversal, symlinks, excluded paths and changed content.
 
 The traversal is bounded to 500 text files, 128 KiB per file, 4 MiB total and depth 10. It excludes secrets and credential-like paths, private keys/certificates, binary content, symlinks, dependency folders and common generated/cache outputs. The adapter is local Node only; the Cloudflare Worker must not register it.
+
+
+## Phase 7 — Local Roblox Studio adapter
+
+Build an opt-in, local stdio client for the official built-in Roblox Studio MCP server. Spawn only the documented Windows `mcp.bat` or macOS `StudioMCP` path; never accept executable paths, arguments or arbitrary commands from MCP callers. Use an explicit allowlist of read-only tools only. Skip upstream tools whose schemas cannot be represented fully by KINETIQ's validator. Never proxy editing, asset insertion, script execution or arbitrary Luau operations. A real Studio install and same-machine process are required for live verification; CI must use a fake client. The Cloudflare Worker must not import this adapter.
