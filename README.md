@@ -73,7 +73,7 @@ The local Node gateway now includes a persistent task-orchestration engine. An M
 
 Task data is stored locally under `.kinetiq/tasks` by default. Set `KINETIQ_DATA_DIR` to move the local data directory. The store is single-process and filesystem-backed; it is not shared with the Cloudflare Worker and is not a distributed queue. KINETIQ records and schedules tasks but does not yet execute Roblox Studio or game-engine operations.
 
-Available local task tools: `kinetiq_task_plan_create`, `kinetiq_task_plan_get`, `kinetiq_task_claim`, `kinetiq_task_complete`, `kinetiq_task_fail`, `kinetiq_task_recover`, and `kinetiq_task_plan_cancel`.
+Available local task tools: `kinetiq_task_plan_create`, `kinetiq_task_plan_get`, `kinetiq_task_claim`, `kinetiq_task_complete`, `kinetiq_task_fail`, `kinetiq_task_recover`, and `kinetiq_task_plan_cancel`. The `complete` and `fail` operations require the exact `leaseToken` returned by the current claim.
 
 ## Roblox Studio local bridge
 
@@ -92,7 +92,7 @@ KINETIQ currently bundles two Roblox skills:
 - `roblox-luau-engineering` — implementation planning, typed Luau practices, server/client ownership, and Studio verification.
 - `roblox-debugging-diagnosis` — evidence-led reproduction, root-cause tracing, focused fixes, and regression verification.
 
-MCP clients can list and filter skills, search metadata, retrieve the complete instructions for one skill, and check compatibility against an explicitly supplied platform, task category, and tool inventory. A skill is guidance and metadata, not executable code. The catalogue does not prove a client has the named tools and does not make KINETIQ execute actions. Execution adapters and task orchestration are later phases.
+MCP clients can list and filter skills, search metadata, retrieve the complete instructions for one skill, and check compatibility against an explicitly supplied platform, task category, and tool inventory. A skill is guidance and metadata, not executable code. The catalogue does not prove a client has the named tools. The local task orchestrator and read-only project/Studio adapters are available, while writable game-engine execution and independent verification/correction loops remain future work.
 
 ## Configuration
 
@@ -106,6 +106,7 @@ Local Node gateway:
 - `KINETIQ_TOOL_TIMEOUT_MS` — tool execution timeout.
 - `KINETIQ_DATA_DIR` — local task and project-index data directory root.
 - `KINETIQ_PROJECT_ROOT` — explicit local project directory that enables read-only indexing and search tools.
+- `KINETIQ_ROBLOX_STUDIO_ENABLED` — set to `true` to register the opt-in local Roblox Studio connection/status/observation tools. A caller must still invoke `kinetiq_roblox_studio_connect` to start the connection.
 
 Hosted Cloudflare Worker uses the `KINETIQ_AUTH_TOKEN` Worker secret plus optional `KINETIQ_MAX_BODY_BYTES`, `KINETIQ_TOOL_TIMEOUT_MS` and `KINETIQ_ALLOWED_ORIGINS` variables. See [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md).
 
@@ -116,15 +117,15 @@ Hosted Cloudflare Worker uses the `KINETIQ_AUTH_TOKEN` Worker secret plus option
 | 0 — Inspection and plan | Complete | Repository inspection and build plan |
 | 1 — Core foundations | Complete | Configuration, validation, registry, storage, errors, logging |
 | 2 — MCP gateway | Complete | Streamable HTTP gateway and independent official-client verification |
-| 3 — Authentication | Complete | Static bearer-token authentication and authenticated official-client verification; OAuth 2.1 provider/discovery remains future work |
+| 3 — Authentication | Complete | Static bearer-token authentication; OAuth 2.1 provider/discovery remains future work |
 | 4 — Skill engine | Complete | Catalogue metadata, list/search, full instruction retrieval, compatibility checks and Roblox starter skills |
-| 5 — Orchestration | Complete | Local task DAGs, leases, bounded retries, recovery, failure propagation and cancellation; 36/36 tests passed in CI |
-| 6 — Project context | **Current / in progress** | Bounded local read-only file index, search excerpts and verified file retrieval; CI gate pending |
-| 7 — Execution adapters | Not started | Adapter contracts and Roblox Studio operations |
-| 8 — Perception | Not started | Normalized scene, screenshot, log and runtime observations |
-| 9 — Verification | Not started | Execute, detect failure, correct and re-verify loops |
+| 5 — Orchestration | Complete (local) | Persistent local task DAGs, fencing-token leases, retries, recovery and failure propagation |
+| 6 — Project context | Complete (local, read-only) | Bounded indexing, secret-aware search excerpts and hash-verified file retrieval |
+| 7 — Roblox Studio adapter | Implemented (read-only) | Opt-in local stdio connection with a strict read-only allowlist; live Studio session still unverified |
+| 8 — Studio perception | Implemented (read-only) | Timestamped Studio state and console snapshot; screenshot/image capture is not implemented |
+| 9 — Verification | Not started | Independent execution, evidence-backed verification, correction and re-verification loops |
 | 10 — Integration | Not started | End-to-end platform integration and reliability |
-| 11 — Documentation and deployment | Not started | Reproducible setup, deployment and operational guides |
+| 11 — Documentation and deployment | In progress | Reproducible local guides; Cloudflare preview/deployment gate remains unresolved |
 
 ## Security boundary and limitations
 
