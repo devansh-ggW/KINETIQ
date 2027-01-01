@@ -4,7 +4,7 @@ Model-agnostic execution-intelligence infrastructure for AI development, exposed
 
 ## Current build status
 
-**Current phase: Phase 4 — Skill engine (implementation and verification in progress).**
+**Current phase: Phase 5 — Local task orchestration (implementation and verification in progress).**
 
 Phases 0–3 are complete. The MCP gateway passed the independent official MCP TypeScript SDK client test in GitHub Actions on Node 24. Static bearer-token authentication and the authenticated SDK test are also complete. Phase 4 adds a searchable skill catalogue and two Roblox starter skills; it does not yet execute tasks or interact with Roblox Studio by itself.
 
@@ -106,7 +106,7 @@ Hosted Cloudflare Worker uses the `KINETIQ_AUTH_TOKEN` Worker secret plus option
 | 2 — MCP gateway | Complete | Streamable HTTP gateway and independent official-client verification |
 | 3 — Authentication | Complete | Static bearer-token authentication and authenticated official-client verification; OAuth 2.1 provider/discovery remains future work |
 | 4 — Skill engine | **Current / in progress** | Catalogue metadata, list/search, full instruction retrieval, compatibility checks and Roblox starter skills; CI interoperability gate pending |
-| 5 — Orchestration | Not started | Task decomposition, dependencies, state transitions and recovery |
+| 5 — Orchestration | **Current / in progress** | Local task DAGs, leases, bounded retries, recovery, failure propagation and cancellation; CI and MCP integration gate pending |
 | 6 — Project context | Not started | Project indexing and relevant context retrieval |
 | 7 — Execution adapters | Not started | Adapter contracts and Roblox Studio operations |
 | 8 — Perception | Not started | Normalized scene, screenshot, log and runtime observations |
