@@ -88,19 +88,23 @@ test('local MCP exposes and executes persistent task orchestration tools', async
 
     const firstClaim = await callTool('kinetiq_task_claim', { planId, workerId: 'sdk-agent' });
     assert.equal(firstClaim.structuredContent.task.id, 'inspect');
+    const firstLeaseToken = firstClaim.structuredContent.task.leaseToken as string;
+    assert.ok(firstLeaseToken);
     const denied = await callTool('kinetiq_task_complete', {
-      planId, taskId: 'inspect', workerId: 'different-agent',
+      planId, taskId: 'inspect', workerId: 'different-agent', leaseToken: firstLeaseToken,
     });
     assert.equal(denied.isError, true);
 
     const firstComplete = await callTool('kinetiq_task_complete', {
-      planId, taskId: 'inspect', workerId: 'sdk-agent', result: { inspected: true },
+      planId, taskId: 'inspect', workerId: 'sdk-agent', leaseToken: firstLeaseToken, result: { inspected: true },
     });
     assert.equal(firstComplete.isError, undefined);
 
     const secondClaim = await callTool('kinetiq_task_claim', { planId, workerId: 'sdk-agent' });
     assert.equal(secondClaim.structuredContent.task.id, 'verify');
-    await callTool('kinetiq_task_complete', { planId, taskId: 'verify', workerId: 'sdk-agent' });
+    const secondLeaseToken = secondClaim.structuredContent.task.leaseToken as string;
+    assert.ok(secondLeaseToken);
+    await callTool('kinetiq_task_complete', { planId, taskId: 'verify', workerId: 'sdk-agent', leaseToken: secondLeaseToken });
 
     const loaded = await callTool('kinetiq_task_plan_get', { planId });
     assert.equal(loaded.structuredContent.plan.state, 'completed');
