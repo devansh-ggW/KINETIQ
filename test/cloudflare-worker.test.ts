@@ -178,6 +178,26 @@ test('MCP endpoint enforces method, content type, Accept, origin, path and body-
   assert.equal(unknownPath.status, 404);
 });
 
+test('MCP endpoint allows only explicitly configured external origins', async () => {
+  const allowed = await worker.fetch(
+    modernRequest('tools/list', {}, { origin: 'https://trusted-client.example' }),
+    makeEnv({ KINETIQ_ALLOWED_ORIGINS: 'https://trusted-client.example' }),
+  );
+  assert.equal(allowed.status, 200);
+
+  const denied = await worker.fetch(
+    modernRequest('tools/list', {}, { origin: 'https://unlisted-client.example' }),
+    makeEnv({ KINETIQ_ALLOWED_ORIGINS: 'https://trusted-client.example' }),
+  );
+  assert.equal(denied.status, 403);
+
+  const malformedAllowlist = await worker.fetch(
+    modernRequest('tools/list', {}, { origin: 'https://trusted-client.example' }),
+    makeEnv({ KINETIQ_ALLOWED_ORIGINS: 'not-an-origin,https://trusted-client.example/path' }),
+  );
+  assert.equal(malformedAllowlist.status, 403);
+});
+
 test('MCP accepts encoded name headers and the site origin', async () => {
   const uri = 'kinetiq://server/info';
   const encodedUri = btoa(uri);
