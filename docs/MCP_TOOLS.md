@@ -66,6 +66,7 @@ These tools are registered only when `KINETIQ_ROBLOX_STUDIO_ENABLED=true` is set
 
 - `kinetiq_roblox_studio_connect` starts the official local Studio MCP client and exposes supported read-only tools.
 - `kinetiq_roblox_studio_status` reports connection state and the names of tools exposed.
+- `kinetiq_roblox_studio_observe` accepts a `studioId` and returns a timestamped, bounded snapshot of state and console output when both upstream schemas support safe calls using only `studio_id`; otherwise it lists the unavailable observations.
 - `kinetiq_roblox_list_roblox_studios`, `kinetiq_roblox_get_studio_state`, `kinetiq_roblox_get_console_output`, `kinetiq_roblox_script_read`, `kinetiq_roblox_script_search`, `kinetiq_roblox_script_grep`, `kinetiq_roblox_search_game_tree` and `kinetiq_roblox_inspect_instance` are proxied only when the official server offers a supported input schema.
 
 The adapter skips all other tools, including write and execution operations. It uses fixed documented Windows/macOS install paths, runs only on the same computer as Studio, and is not reachable from the hosted Worker. CI uses a fake client; manual Studio verification is still required.
