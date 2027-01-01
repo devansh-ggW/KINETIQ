@@ -87,7 +87,7 @@ Local Node gateway:
 - `KINETIQ_MAX_BODY_BYTES` — request body limit.
 - `KINETIQ_TOOL_TIMEOUT_MS` — tool execution timeout.
 
-Hosted Cloudflare Worker uses the `KINETIQ_AUTH_TOKEN` Worker secret plus optional `KINETIQ_MAX_BODY_BYTES` and `KINETIQ_TOOL_TIMEOUT_MS` variables. See [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md).
+Hosted Cloudflare Worker uses the `KINETIQ_AUTH_TOKEN` Worker secret plus optional `KINETIQ_MAX_BODY_BYTES`, `KINETIQ_TOOL_TIMEOUT_MS` and `KINETIQ_ALLOWED_ORIGINS` variables. See [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md).
 
 ## What's left to build
 
@@ -110,7 +110,7 @@ Hosted Cloudflare Worker uses the `KINETIQ_AUTH_TOKEN` Worker secret plus option
 
 - MCP requests require `Authorization: Bearer <token>`. The local verifier stores a SHA-256 digest and compares fixed-size digests using a constant-time function; the Worker computes and compares SHA-256 digests using Web Crypto.
 - `/healthz` is intentionally unauthenticated and returns only process health.
-- The local Node server remains loopback-only. The Cloudflare Worker terminates HTTPS at Cloudflare and requires a Worker secret for MCP calls.
+- The local Node server remains loopback-only. The Cloudflare Worker terminates HTTPS at Cloudflare and requires a Worker secret for MCP calls. Same-origin requests are allowed by default; additional exact client origins must be configured explicitly.
 - This is static bearer-token authentication, not a full OAuth 2.1 authorization-server implementation. OAuth discovery, PKCE sign-in, refresh-token lifecycle and hosted identity-provider integration remain unimplemented.
 - The gateway currently has a JSON response path only; request-scoped SSE streaming, subscriptions and pagination are not implemented.
 - The hosted Worker reuses only the registered core and skill-catalogue tools. It does not connect to a developer's local PC or Roblox Studio and cannot execute game edits yet.
