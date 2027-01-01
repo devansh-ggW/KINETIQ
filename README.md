@@ -4,9 +4,9 @@ Model-agnostic execution-intelligence infrastructure for AI development, exposed
 
 ## Current build status
 
-**Current phase: Phase 5 — Local task orchestration (implementation and verification in progress).**
+**Current phase: Phase 6 — Local project context (implementation and verification in progress).**
 
-Phases 0–3 are complete. The MCP gateway passed the independent official MCP TypeScript SDK client test in GitHub Actions on Node 24. Static bearer-token authentication and the authenticated SDK test are also complete. Phase 4 adds a searchable skill catalogue and two Roblox starter skills; it does not yet execute tasks or interact with Roblox Studio by itself.
+Phases 0–5 have passed their automated exit checks on the current development branch. The official MCP TypeScript SDK client verifies the gateway, authentication, skill catalogue and task orchestration. Phase 6 adds bounded, read-only local project context; it does not execute game-engine operations.
 
 See [build progress](docs/BUILD_PROGRESS.md), [architecture](docs/ARCHITECTURE.md), [MCP tool reference](docs/MCP_TOOLS.md), [skill authoring guide](docs/SKILL_AUTHORING.md), [protocol review](docs/PROTOCOL_REVIEW.md), [client verification](docs/CLIENT_VERIFICATION.md), and [Cloudflare deployment](docs/CLOUDFLARE.md).
 
@@ -100,6 +100,8 @@ Local Node gateway:
 - `KINETIQ_ALLOWED_ORIGINS` — comma-separated allowed browser origins.
 - `KINETIQ_MAX_BODY_BYTES` — request body limit.
 - `KINETIQ_TOOL_TIMEOUT_MS` — tool execution timeout.
+- `KINETIQ_DATA_DIR` — local task and project-index data directory root.
+- `KINETIQ_PROJECT_ROOT` — explicit local project directory that enables read-only indexing and search tools.
 
 Hosted Cloudflare Worker uses the `KINETIQ_AUTH_TOKEN` Worker secret plus optional `KINETIQ_MAX_BODY_BYTES`, `KINETIQ_TOOL_TIMEOUT_MS` and `KINETIQ_ALLOWED_ORIGINS` variables. See [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md).
 
@@ -111,9 +113,9 @@ Hosted Cloudflare Worker uses the `KINETIQ_AUTH_TOKEN` Worker secret plus option
 | 1 — Core foundations | Complete | Configuration, validation, registry, storage, errors, logging |
 | 2 — MCP gateway | Complete | Streamable HTTP gateway and independent official-client verification |
 | 3 — Authentication | Complete | Static bearer-token authentication and authenticated official-client verification; OAuth 2.1 provider/discovery remains future work |
-| 4 — Skill engine | **Current / in progress** | Catalogue metadata, list/search, full instruction retrieval, compatibility checks and Roblox starter skills; CI interoperability gate pending |
-| 5 — Orchestration | **Current / in progress** | Local task DAGs, leases, bounded retries, recovery, failure propagation and cancellation; CI and MCP integration gate pending |
-| 6 — Project context | Not started | Project indexing and relevant context retrieval |
+| 4 — Skill engine | Complete | Catalogue metadata, list/search, full instruction retrieval, compatibility checks and Roblox starter skills |
+| 5 — Orchestration | Complete | Local task DAGs, leases, bounded retries, recovery, failure propagation and cancellation; 36/36 tests passed in CI |
+| 6 — Project context | **Current / in progress** | Bounded local read-only file index, search excerpts and verified file retrieval; CI gate pending |
 | 7 — Execution adapters | Not started | Adapter contracts and Roblox Studio operations |
 | 8 — Perception | Not started | Normalized scene, screenshot, log and runtime observations |
 | 9 — Verification | Not started | Execute, detect failure, correct and re-verify loops |
