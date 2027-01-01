@@ -105,7 +105,8 @@ Local Node gateway:
 - `KINETIQ_MAX_BODY_BYTES` — request body limit.
 - `KINETIQ_TOOL_TIMEOUT_MS` — tool execution timeout.
 - `KINETIQ_DATA_DIR` — local task and project-index data directory root.
-- `KINETIQ_PROJECT_ROOT` — explicit local project directory that enables read-only indexing and search tools.
+- `KINETIQ_PROJECT_ROOT` — explicit local project directory that enables read-only indexing, search and optional check tools.
+- `KINETIQ_PROJECT_CHECKS` — optional JSON array of owner-approved check definitions. Each entry has a unique `id`, absolute `command`, fixed `args` array and optional `timeoutMs` (500–120,000). Shell interpreters/scripts are rejected; MCP callers can invoke only configured IDs.
 - `KINETIQ_ROBLOX_STUDIO_ENABLED` — set to `true` to register the opt-in local Roblox Studio connection/status/observation tools. A caller must still invoke `kinetiq_roblox_studio_connect` to start the connection.
 
 Hosted Cloudflare Worker uses the `KINETIQ_AUTH_TOKEN` Worker secret plus optional `KINETIQ_MAX_BODY_BYTES`, `KINETIQ_TOOL_TIMEOUT_MS` and `KINETIQ_ALLOWED_ORIGINS` variables. See [docs/CLOUDFLARE.md](docs/CLOUDFLARE.md).
@@ -123,7 +124,7 @@ Hosted Cloudflare Worker uses the `KINETIQ_AUTH_TOKEN` Worker secret plus option
 | 6 — Project context | Complete (local, read-only) | Bounded indexing, secret-aware search excerpts and hash-verified file retrieval |
 | 7 — Roblox Studio adapter | Implemented (read-only) | Opt-in local stdio connection with a strict read-only allowlist; live Studio session still unverified |
 | 8 — Studio perception | Implemented (read-only) | Timestamped Studio state and console snapshot; screenshot/image capture is not implemented |
-| 9 — Verification | Not started | Independent execution, evidence-backed verification, correction and re-verification loops |
+| 9 — Verification | Partial | Owner-allowlisted local checks can run with bounded output/time; independent Studio execution, evidence-backed game verification and correction loops remain unimplemented |
 | 10 — Integration | Not started | End-to-end platform integration and reliability |
 | 11 — Documentation and deployment | In progress | Reproducible local guides; Cloudflare preview/deployment gate remains unresolved |
 
