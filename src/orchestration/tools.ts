@@ -26,17 +26,17 @@ export function registerTaskTools(registry: Registry, tasks: TaskOrchestrator): 
       required: ['name', 'tasks'],
       additionalProperties: false,
     },
-    handler: async (args) => tasks.createPlan({
+    handler: async (args) => ({ plan: await tasks.createPlan({
       name: args.name as string,
       tasks: args.tasks as Parameters<TaskOrchestrator['createPlan']>[0]['tasks'],
-    }),
+    }) }),
   });
 
   registry.addTool({
     name: 'kinetiq_task_plan_get',
     description: 'Read a local task plan, its dependency graph, states, attempts and recorded results.',
     inputSchema: { type: 'object', properties: { planId: text(100) }, required: ['planId'], additionalProperties: false },
-    handler: async (args) => tasks.getPlan(args.planId as string),
+    handler: async (args) => ({ plan: await tasks.getPlan(args.planId as string) }),
   });
 
   registry.addTool({
@@ -49,11 +49,11 @@ export function registerTaskTools(registry: Registry, tasks: TaskOrchestrator): 
       additionalProperties: false,
     },
     handler: async (args) => ({
-      task: await tasks.claimNextTask(
+      task: (await tasks.claimNextTask(
         args.planId as string,
         args.workerId as string,
         typeof args.leaseMs === 'number' ? args.leaseMs : undefined,
-      ),
+      )) ?? null,
     }),
   });
 
@@ -71,12 +71,12 @@ export function registerTaskTools(registry: Registry, tasks: TaskOrchestrator): 
       required: ['planId', 'taskId', 'workerId'],
       additionalProperties: false,
     },
-    handler: async (args) => tasks.completeTask(
+    handler: async (args) => ({ task: await tasks.completeTask(
       args.planId as string,
       args.taskId as string,
       args.workerId as string,
       (args.result ?? {}) as Record<string, unknown>,
-    ),
+    ) }),
   });
 
   registry.addTool({
@@ -88,12 +88,12 @@ export function registerTaskTools(registry: Registry, tasks: TaskOrchestrator): 
       required: ['planId', 'taskId', 'workerId', 'reason'],
       additionalProperties: false,
     },
-    handler: async (args) => tasks.failTask(
+    handler: async (args) => ({ task: await tasks.failTask(
       args.planId as string,
       args.taskId as string,
       args.workerId as string,
       args.reason as string,
-    ),
+    ) }),
   });
 
   registry.addTool({
@@ -107,6 +107,6 @@ export function registerTaskTools(registry: Registry, tasks: TaskOrchestrator): 
     name: 'kinetiq_task_plan_cancel',
     description: 'Cancel a non-terminal local task plan and clear pending/running leases. This changes orchestration state; it cannot stop an external process already running.',
     inputSchema: { type: 'object', properties: { planId: text(100) }, required: ['planId'], additionalProperties: false },
-    handler: async (args) => tasks.cancelPlan(args.planId as string),
+    handler: async (args) => ({ plan: await tasks.cancelPlan(args.planId as string) }),
   });
 }

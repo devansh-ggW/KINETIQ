@@ -59,6 +59,7 @@ const MAX_ATTEMPTS = 10;
 const MAX_LEASE_MS = 3_600_000;
 const DEFAULT_LEASE_MS = 120_000;
 const MAX_RESULT_BYTES = 32_768;
+const PLAN_LOCKS = new Map<string, Promise<void>>();
 
 function assertText(value: unknown, label: string, max: number): asserts value is string {
   if (typeof value !== 'string' || value.trim().length === 0 || value.length > max) {
@@ -170,7 +171,6 @@ export class TaskOrchestrator {
   readonly #store: TaskPlanStore;
   readonly #now: () => number;
   readonly #newId: () => string;
-  readonly #locks = new Map<string, Promise<void>>();
 
   constructor(store: TaskPlanStore, options: { now?: () => number; newId?: () => string } = {}) {
     this.#store = store;
@@ -409,7 +409,8 @@ export class TaskOrchestrator {
   #refreshPlanState(plan: TaskPlan): void {
     if (plan.state === 'cancelled') return;
     if (plan.tasks.every((task) => task.state === 'succeeded')) plan.state = 'completed';
-    else if (plan.tasks.some((task) => task.state === 'failed' || task.state === 'blocked')) plan.state = 'failed';
+    else if (plan.tasks.every((task) => ['succeeded', 'failed', 'blocked', 'cancelled'].includes(task.state))
+      && plan.tasks.some((task) => task.state === 'failed' || task.state === 'blocked')) plan.state = 'failed';
     else plan.state = 'active';
   }
 
@@ -426,16 +427,16 @@ export class TaskOrchestrator {
   }
 
   async #withLock<T>(id: string, action: () => Promise<T>): Promise<T> {
-    const previous = this.#locks.get(id) ?? Promise.resolve();
+    const previous = PLAN_LOCKS.get(id) ?? Promise.resolve();
     let release!: () => void;
     const current = new Promise<void>((resolve) => { release = resolve; });
-    this.#locks.set(id, current);
+    PLAN_LOCKS.set(id, current);
     await previous;
     try {
       return await action();
     } finally {
       release();
-      if (this.#locks.get(id) === current) this.#locks.delete(id);
+      if (PLAN_LOCKS.get(id) === current) PLAN_LOCKS.delete(id);
     }
   }
 }

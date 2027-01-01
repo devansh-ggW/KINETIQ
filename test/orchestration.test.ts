@@ -190,3 +190,27 @@ test('task result must be bounded JSON data and missing plans return not found',
     await f.close();
   }
 });
+
+
+test('a terminal failure does not stop independent pending tasks', async () => {
+  const f = await fixture();
+  try {
+    const plan = await f.tasks.createPlan({
+      name: 'Independent work',
+      tasks: [
+        { id: 'failing-task', title: 'Failing task', description: 'This task fails permanently.', maxAttempts: 1 },
+        { id: 'independent-task', title: 'Independent task', description: 'This task can still run.' },
+      ],
+    });
+    await f.tasks.claimNextTask(plan.id, 'agent-a');
+    await f.tasks.failTask(plan.id, 'failing-task', 'agent-a', 'Expected failure');
+    assert.equal((await f.tasks.getPlan(plan.id)).state, 'active');
+
+    const independent = await f.tasks.claimNextTask(plan.id, 'agent-b');
+    assert.equal(independent?.id, 'independent-task');
+    await f.tasks.completeTask(plan.id, 'independent-task', 'agent-b');
+    assert.equal((await f.tasks.getPlan(plan.id)).state, 'failed');
+  } finally {
+    await f.close();
+  }
+});
