@@ -44,6 +44,7 @@ The Worker defaults to a 1 MiB request-body limit and a 30-second tool timeout. 
 
 - `KINETIQ_MAX_BODY_BYTES`: integer from 1,024 through 16,777,216.
 - `KINETIQ_TOOL_TIMEOUT_MS`: integer from 1 through 600,000.
+- `KINETIQ_ALLOWED_ORIGINS`: comma-separated list of exact origins (scheme + host + optional port, no path) that may send requests with an `Origin` header. Same-origin requests are always allowed; absent `Origin` headers are allowed for native clients. Unlisted origins are rejected.
 
 Invalid values cause the MCP endpoint to return `503 server_not_configured`; they never disable authentication.
 
@@ -58,7 +59,7 @@ After deployment:
    - `Content-Type: application/json`
    - `Accept: application/json, text/event-stream`
 
-The Worker rejects missing/invalid tokens, foreign `Origin` headers, non-JSON content, unsupported Accept headers, oversized bodies and unsupported MCP paths.
+The Worker rejects missing/invalid tokens, origins that are neither same-origin nor explicitly allowlisted, non-JSON content, unsupported Accept headers, oversized bodies and unsupported MCP paths.
 
 ## Current limitations
 
