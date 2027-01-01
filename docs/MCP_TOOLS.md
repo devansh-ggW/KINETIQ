@@ -33,8 +33,8 @@ These tools are registered by the local Node gateway only. They persist plans in
 - `kinetiq_task_plan_create` validates and stores a dependency graph.
 - `kinetiq_task_plan_get` returns the current plan and task states.
 - `kinetiq_task_claim` leases the next task whose dependencies have succeeded.
-- `kinetiq_task_complete` records a bounded JSON result for the current lease owner.
-- `kinetiq_task_fail` records an error and retries until the per-task attempt limit is exhausted.
+- `kinetiq_task_complete` records a bounded JSON result only when the caller supplies the exact `leaseToken` returned by the current claim.
+- `kinetiq_task_fail` also requires that exact `leaseToken`, preventing a stale retry attempt from changing a newer lease.
 - `kinetiq_task_recover` recovers expired leases and blocks tasks downstream of terminal failures.
 - `kinetiq_task_plan_cancel` cancels pending/running tasks and clears their leases.
 
