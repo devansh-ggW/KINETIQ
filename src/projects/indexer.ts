@@ -1,6 +1,6 @@
 import { createHash } from 'node:crypto';
-import { constants } from 'node:fs';
-import { lstat, open, readdir, realpath } from 'node:fs/promises';
+import { constants, type Dirent } from 'node:fs';
+import { lstat, open, opendir, realpath } from 'node:fs/promises';
 import { basename, extname, isAbsolute, relative, resolve, sep } from 'node:path';
 import { KinetiqError } from '../core/errors.ts';
 
@@ -43,6 +43,9 @@ const MAX_FILES = 500;
 const MAX_FILE_BYTES = 128 * 1024;
 const MAX_TOTAL_BYTES = 4 * 1024 * 1024;
 const MAX_DEPTH = 10;
+const MAX_DIRECTORIES = 2_000;
+const MAX_DIRECTORY_ENTRIES = 2_000;
+const MAX_ENTRIES_VISITED = 20_000;
 const MAX_QUERY_LENGTH = 200;
 const MAX_RESULTS = 20;
 
@@ -167,18 +170,49 @@ export class ProjectIndexer {
     const files: ProjectFileRecord[] = [];
     let totalBytes = 0;
     let skippedFiles = 0;
+    let visitedDirectories = 0;
+    let visitedEntries = 0;
 
     const visit = async (directory: string, depth: number): Promise<void> => {
-      let entries;
+      if (visitedDirectories >= MAX_DIRECTORIES || visitedEntries >= MAX_ENTRIES_VISITED) {
+        skippedFiles += 1;
+        return;
+      }
+      visitedDirectories += 1;
+
+      let handle;
       try {
-        entries = await readdir(directory, { withFileTypes: true });
+        handle = await opendir(directory);
       } catch {
         skippedFiles += 1;
         return;
       }
+
+      const entries: Dirent[] = [];
+      try {
+        for await (const entry of handle) {
+          if (entries.length >= MAX_DIRECTORY_ENTRIES || visitedEntries >= MAX_ENTRIES_VISITED) {
+            skippedFiles += 1;
+            break;
+          }
+          entries.push(entry);
+          visitedEntries += 1;
+        }
+      } catch {
+        skippedFiles += 1;
+        return;
+      } finally {
+        await handle.close().catch(() => undefined);
+      }
+
       entries.sort((left, right) => left.name.localeCompare(right.name, 'en'));
 
       for (const entry of entries) {
+        if (files.length >= MAX_FILES || totalBytes >= MAX_TOTAL_BYTES || visitedDirectories >= MAX_DIRECTORIES) {
+          skippedFiles += 1;
+          break;
+        }
+
         const absolute = resolve(directory, entry.name);
         const relativePath = relative(root, absolute).split(sep).join('/');
 
@@ -201,7 +235,7 @@ export class ProjectIndexer {
         }
 
         if (info.isDirectory()) {
-          if (depth >= MAX_DEPTH) {
+          if (depth >= MAX_DEPTH || visitedDirectories >= MAX_DIRECTORIES) {
             skippedFiles += 1;
             continue;
           }
