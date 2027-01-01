@@ -243,6 +243,7 @@ async function createOfficialStudioClient(
 export class RobloxStudioBridge {
   readonly #registry: Registry;
   readonly #factory: StudioClientFactory;
+  readonly #remoteSchemas = new Map<string, Schema>();
   #connection: ConnectedClient | undefined;
   #connectPromise: Promise<RobloxStudioStatus> | undefined;
   #closed = false;
@@ -299,6 +300,7 @@ export class RobloxStudioBridge {
 
       const exposed: string[] = [];
       const skipped: string[] = [];
+      this.#remoteSchemas.clear();
 
       for (const tool of listed.tools) {
         if (!READ_ONLY_TOOLS.has(tool.name)) {
@@ -317,6 +319,7 @@ export class RobloxStudioBridge {
           continue;
         }
 
+        this.#remoteSchemas.set(tool.name, schema);
         this.#registry.addTool({
           name: localName,
           description: this.#descriptionFor(tool.name),
@@ -339,6 +342,7 @@ export class RobloxStudioBridge {
       return this.status();
     } catch (error) {
       await connection?.close().catch(() => undefined);
+      this.#remoteSchemas.clear();
       if (!this.#closed) {
         this.#status = {
           state: 'error',
@@ -379,6 +383,58 @@ export class RobloxStudioBridge {
     return descriptions[name] ?? 'Read-only Roblox Studio inspection operation.';
   }
 
+  async #observe(studioId: string): Promise<Record<string, unknown>> {
+    if (typeof studioId !== 'string' || studioId.trim().length === 0 || studioId.length > 100) {
+      throw new KinetiqError('invalid_input', 'studioId must be a non-empty string of at most 100 characters');
+    }
+    if (!this.#connection) throw new KinetiqError('conflict', 'Roblox Studio is not connected');
+
+    const observations: Record<string, unknown> = {};
+    const unavailable: string[] = [];
+
+    const requests = [
+      { toolName: 'get_studio_state', outputKey: 'studioState' },
+      { toolName: 'get_console_output', outputKey: 'consoleOutput' },
+    ];
+
+    for (const request of requests) {
+      const schema = this.#remoteSchemas.get(request.toolName);
+      const studioIdSchema = schema?.properties?.studio_id;
+      const required = schema?.required ?? [];
+      if (schema?.type !== 'object' || studioIdSchema?.type !== 'string'
+        || required.some((name) => name !== 'studio_id')) {
+        unavailable.push(request.toolName);
+        continue;
+      }
+
+      try {
+        const result = await this.#connection.client.callTool({
+          name: request.toolName,
+          arguments: { studio_id: studioId },
+        });
+        observations[request.outputKey] = sanitizeRemoteResult(result);
+      } catch {
+        observations[request.outputKey] = {
+          status: 'error',
+          message: 'The Studio observation request failed',
+        };
+      }
+    }
+
+    const snapshot = {
+      studioId,
+      observedAt: new Date().toISOString(),
+      observations,
+      unavailable,
+    };
+
+    if (new TextEncoder().encode(JSON.stringify(snapshot)).byteLength > MAX_RESULT_BYTES) {
+      throw new KinetiqError('invalid_input', 'Combined Roblox Studio observation exceeded the KINETIQ result-size limit');
+    }
+
+    return snapshot;
+  }
+
   #registerControlTools(): void {
     this.#registry.addTool({
       name: 'kinetiq_roblox_studio_connect',
@@ -392,6 +448,18 @@ export class RobloxStudioBridge {
       description: 'Read the local Roblox Studio MCP connection status and the names of read-only tools exposed by KINETIQ.',
       inputSchema: { type: 'object', properties: {}, additionalProperties: false },
       handler: async () => ({ status: this.status() }),
+    });
+
+    this.#registry.addTool({
+      name: 'kinetiq_roblox_studio_observe',
+      description: 'Capture a normalized read-only snapshot of Roblox Studio session state and console output for one studio_id. Fields unavailable from the installed Studio MCP schema are explicitly listed.',
+      inputSchema: {
+        type: 'object',
+        properties: { studioId: { type: 'string', maxLength: 100 } },
+        required: ['studioId'],
+        additionalProperties: false,
+      },
+      handler: async (args) => this.#observe(args.studioId as string),
     });
   }
 }
