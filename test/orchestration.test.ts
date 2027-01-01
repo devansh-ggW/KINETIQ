@@ -34,10 +34,12 @@ test('plans persist and dependencies prevent premature task claims', async () =>
     assert.equal(first?.id, 'inspect-project');
     assert.equal(await f.tasks.claimNextTask(plan.id, 'agent-b'), undefined);
 
-    await f.tasks.completeTask(plan.id, 'inspect-project', 'agent-a', { filesInspected: 4 });
+    assert.ok(first?.leaseToken);
+    await f.tasks.completeTask(plan.id, 'inspect-project', 'agent-a', first.leaseToken, { filesInspected: 4 });
     const second = await f.tasks.claimNextTask(plan.id, 'agent-b');
     assert.equal(second?.id, 'plan-changes');
-    await f.tasks.completeTask(plan.id, 'plan-changes', 'agent-b', { planReady: true });
+    assert.ok(second?.leaseToken);
+    await f.tasks.completeTask(plan.id, 'plan-changes', 'agent-b', second.leaseToken, { planReady: true });
 
     const loaded = await new TaskOrchestrator(new FileStore<TaskPlan>(f.dir)).getPlan(plan.id);
     assert.equal(loaded.state, 'completed');
@@ -75,10 +77,11 @@ test('only the lease owner can complete or fail a task', async () => {
   const f = await fixture();
   try {
     const plan = await f.tasks.createPlan({ name: 'Lease checks', tasks: [twoTasks[0]!] });
-    await f.tasks.claimNextTask(plan.id, 'agent-a');
-    await assert.rejects(f.tasks.completeTask(plan.id, 'inspect-project', 'agent-b'), /not leased/);
-    await assert.rejects(f.tasks.failTask(plan.id, 'inspect-project', 'agent-b', 'wrong owner'), /not leased/);
-    await f.tasks.completeTask(plan.id, 'inspect-project', 'agent-a');
+    const claim = await f.tasks.claimNextTask(plan.id, 'agent-a');
+    assert.ok(claim?.leaseToken);
+    await assert.rejects(f.tasks.completeTask(plan.id, 'inspect-project', 'agent-b', claim.leaseToken), /not leased/);
+    await assert.rejects(f.tasks.failTask(plan.id, 'inspect-project', 'agent-b', claim.leaseToken, 'wrong owner'), /not leased/);
+    await f.tasks.completeTask(plan.id, 'inspect-project', 'agent-a', claim.leaseToken);
   } finally {
     await f.close();
   }
@@ -119,8 +122,9 @@ test('exhausted dependency failure blocks downstream tasks', async () => {
         { id: 'final-task', title: 'Final', description: 'Depends on dependent', dependsOn: ['dependent-task'] },
       ],
     });
-    await f.tasks.claimNextTask(plan.id, 'agent-a');
-    await f.tasks.failTask(plan.id, 'root-task', 'agent-a', 'Root failed');
+    const claim = await f.tasks.claimNextTask(plan.id, 'agent-a');
+    assert.ok(claim?.leaseToken);
+    await f.tasks.failTask(plan.id, 'root-task', 'agent-a', claim.leaseToken, 'Root failed');
     const loaded = await f.tasks.getPlan(plan.id);
     assert.equal(loaded.state, 'failed');
     assert.deepEqual(loaded.tasks.map((task) => task.state), ['failed', 'blocked', 'blocked']);
@@ -148,10 +152,11 @@ test('stale leases cannot complete after their expiry', async () => {
   const f = await fixture();
   try {
     const plan = await f.tasks.createPlan({ name: 'Stale lease', tasks: [twoTasks[0]!] });
-    await f.tasks.claimNextTask(plan.id, 'agent-a', 1_000);
+    const claim = await f.tasks.claimNextTask(plan.id, 'agent-a', 1_000);
+    assert.ok(claim?.leaseToken);
     f.advance(1_000);
     await assert.rejects(
-      f.tasks.completeTask(plan.id, 'inspect-project', 'agent-a'),
+      f.tasks.completeTask(plan.id, 'inspect-project', 'agent-a', claim.leaseToken),
       /lease has expired/,
     );
   } finally {
@@ -177,9 +182,10 @@ test('task result must be bounded JSON data and missing plans return not found',
   const f = await fixture();
   try {
     const plan = await f.tasks.createPlan({ name: 'Result bounds', tasks: [twoTasks[0]!] });
-    await f.tasks.claimNextTask(plan.id, 'agent-a');
+    const claim = await f.tasks.claimNextTask(plan.id, 'agent-a');
+    assert.ok(claim?.leaseToken);
     await assert.rejects(
-      f.tasks.completeTask(plan.id, 'inspect-project', 'agent-a', { huge: 'x'.repeat(40_000) }),
+      f.tasks.completeTask(plan.id, 'inspect-project', 'agent-a', claim.leaseToken, { huge: 'x'.repeat(40_000) }),
       /exceeds/,
     );
     await assert.rejects(
@@ -202,14 +208,44 @@ test('a terminal failure does not stop independent pending tasks', async () => {
         { id: 'independent-task', title: 'Independent task', description: 'This task can still run.' },
       ],
     });
-    await f.tasks.claimNextTask(plan.id, 'agent-a');
-    await f.tasks.failTask(plan.id, 'failing-task', 'agent-a', 'Expected failure');
+    const failedClaim = await f.tasks.claimNextTask(plan.id, 'agent-a');
+    assert.ok(failedClaim?.leaseToken);
+    await f.tasks.failTask(plan.id, 'failing-task', 'agent-a', failedClaim.leaseToken, 'Expected failure');
     assert.equal((await f.tasks.getPlan(plan.id)).state, 'active');
 
     const independent = await f.tasks.claimNextTask(plan.id, 'agent-b');
     assert.equal(independent?.id, 'independent-task');
-    await f.tasks.completeTask(plan.id, 'independent-task', 'agent-b');
+    assert.ok(independent?.leaseToken);
+    await f.tasks.completeTask(plan.id, 'independent-task', 'agent-b', independent.leaseToken);
     assert.equal((await f.tasks.getPlan(plan.id)).state, 'failed');
+  } finally {
+    await f.close();
+  }
+});
+
+
+test('a stale claim token cannot complete a later retry even for the same worker id', async () => {
+  const f = await fixture();
+  try {
+    const plan = await f.tasks.createPlan({
+      name: 'Fencing tokens',
+      tasks: [{ ...twoTasks[0]!, maxAttempts: 2 }],
+    });
+    const first = await f.tasks.claimNextTask(plan.id, 'reused-agent', 1_000);
+    assert.ok(first?.leaseToken);
+    f.advance(1_001);
+    await f.tasks.recoverExpiredLeases(plan.id);
+
+    const second = await f.tasks.claimNextTask(plan.id, 'reused-agent', 1_000);
+    assert.ok(second?.leaseToken);
+    assert.notEqual(second.leaseToken, first.leaseToken);
+
+    await assert.rejects(
+      f.tasks.completeTask(plan.id, 'inspect-project', 'reused-agent', first.leaseToken),
+      /not leased/,
+    );
+    await f.tasks.completeTask(plan.id, 'inspect-project', 'reused-agent', second.leaseToken);
+    assert.equal((await f.tasks.getPlan(plan.id)).state, 'completed');
   } finally {
     await f.close();
   }
