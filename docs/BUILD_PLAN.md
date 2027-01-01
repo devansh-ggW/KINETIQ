@@ -61,3 +61,8 @@ Build an opt-in, local stdio client for the official built-in Roblox Studio MCP 
 ## Phase 8 — Studio perception
 
 Use only the official read-only `get_studio_state` and `get_console_output` operations to build a normalized snapshot. Pass only the caller-supplied `studio_id`; do not infer additional required arguments. If the connected Studio version uses a schema with additional required parameters, report that observation as unavailable. Bound both each raw response and the combined snapshot. Screenshots, image interpretation and scene capture are not implemented in this phase.
+
+
+## Phase 9 — Owner-allowlisted local checks (partial)
+
+Allow the machine owner to configure a finite set of local validation commands through `KINETIQ_PROJECT_CHECKS`. Each check has a unique ID, absolute executable path, fixed argv array and bounded timeout. MCP callers can select an ID only. Disallow shell interpreters/scripts, shell mode, caller-provided cwd/env/args, and unbounded output. Run from the one explicitly configured project root, pass only a minimal environment allowlist, support MCP cancellation, cap runtime at 120 seconds and total output at 64 KiB, and redact common credentials before returning logs. No checks are configured by default. This is a verification primitive only; independent Studio/game acceptance, write-capable operations, correction and re-verification require later phases.
