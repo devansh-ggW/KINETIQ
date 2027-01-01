@@ -1,6 +1,6 @@
 # Build progress
 
-**Current phase: Phase 6 — Local project context (implementation and verification in progress).** Phases 0–5 have passed their automated exit checks.
+**Current phase: Phase 8 — Studio perception (implementation and verification in progress).** Phases 0–7 have passed their automated CI exit checks; live Studio verification remains outstanding.
 
 ## Phase status
 
@@ -9,10 +9,10 @@
 - Phase 2 — MCP gateway: complete; independent official SDK client test passed in GitHub Actions (Node 24).
 - Phase 3 — Authentication: complete; mandatory bearer-token access, generated credentials, rejection tests, live HTTP verification and authenticated official SDK CI test passed.
 - Phase 4 — Skill catalogue: complete; catalogue tests and the official MCP SDK CI test passed, covering list, search, retrieval and compatibility for the two Roblox starter skills.
-- Phase 5 — Task orchestration, dependencies, state and recovery: complete on the current development branch; GitHub Actions run 23 passed 36/36 tests, type-check, Wrangler dry-run, Worker smoke tests and official MCP SDK interoperability.
-- Phase 6 — Project indexing and context retrieval: implemented in the current development branch; CI verification pending.
-- Phase 7 — Roblox Studio adapter: read-only local stdio bridge implemented in the current feature branch; CI verification pending.
-- Phase 8 — Scene, screenshot, log and runtime perception: not started.
+- Phase 5 — Task orchestration, dependencies, state and recovery: automated checks passed; includes unique per-claim fencing tokens, bounded retries, lease recovery and downstream failure handling.
+- Phase 6 — Project indexing and context retrieval: automated tests passed; bounded read-only local indexing, search and exact-file retrieval.
+- Phase 7 — Roblox Studio adapter: automated tests passed; opt-in fixed-path stdio connector with read-only allowlist. Live Studio session verification remains outstanding.
+- Phase 8 — Studio perception: normalized state and console snapshot implemented in the current branch; CI verification pending. Screenshot/image observation remains unsupported.
 - Phase 9 — Execution verification and correction loops: not started.
 - Phase 10 — End-to-end integration and reliability: not started.
 - Phase 11 — Deployment and operational documentation: not started.
@@ -42,16 +42,21 @@
 
 ## Phase 5 implementation scope
 
-The local Node gateway now has a filesystem-backed orchestration engine with DAG validation, ordered task claims, per-worker expiring leases with unique per-claim fencing tokens, bounded retries, terminal failure propagation, downstream blocking, result-size limits, plan cancellation and serialized in-process state mutations. The MCP tools are registered only in the local Node gateway; the Cloudflare Worker intentionally does not import filesystem-backed orchestration. Automated regression coverage is added for graph validation, dependency ordering, lease ownership, concurrency, retry/recovery, failure propagation, cancellation and result bounds. A separate MCP/HTTP integration test verifies tool discovery, creation, claiming, lease authorization, completion and persisted plan retrieval. Phase 5 remains open until CI and review pass.
+The local Node gateway now has a filesystem-backed orchestration engine with DAG validation, ordered task claims, per-worker expiring leases with unique per-claim fencing tokens, bounded retries, terminal failure propagation, downstream blocking, result-size limits, plan cancellation and serialized in-process state mutations. The MCP tools are registered only in the local Node gateway; the Cloudflare Worker intentionally does not import filesystem-backed orchestration. Automated regression coverage is added for graph validation, dependency ordering, lease ownership, concurrency, retry/recovery, failure propagation, cancellation and result bounds. A separate MCP/HTTP integration test verifies tool discovery, creation, claiming, lease authorization, completion and persisted plan retrieval. Phase 5 automated exit criteria pass in GitHub Actions; it remains unmerged while Cloudflare preview deployment is failing.
 
 ## Phase 6 implementation scope
 
-Project context is a local, read-only adapter enabled only when KINETIQ_PROJECT_ROOT is explicitly configured. It records paths, sizes, modification times and SHA-256 hashes, but does not persist source contents. It skips secrets, binaries, symbolic links, dependency folders and common generated directories; file counts and byte sizes are bounded. Search re-reads indexed files and skips stale content; exact file retrieval rejects traversal, symlinks, excluded paths and content that changed since indexing. The tools are registered only by the local Node gateway; the Cloudflare Worker does not expose them. Phase 6 remains open until CI and MCP verification pass.
+Project context is a local, read-only adapter enabled only when KINETIQ_PROJECT_ROOT is explicitly configured. It records paths, sizes, modification times and SHA-256 hashes, but does not persist source contents. It skips secrets, binaries, symbolic links, dependency folders and common generated directories; file counts and byte sizes are bounded. Search re-reads indexed files and skips stale content; exact file retrieval rejects traversal, symlinks, excluded paths and content that changed since indexing. The tools are registered only by the local Node gateway; the Cloudflare Worker does not expose them. Phase 6 automated exit criteria pass in GitHub Actions; it remains unmerged while Cloudflare preview deployment is failing.
 
 ## Phase 7 implementation scope
 
-The first Roblox Studio adapter is an opt-in local stdio client for the official built-in Studio MCP server. It launches only the documented Windows or macOS installation path, registers only a fixed read-only allowlist, rejects external schemas containing constraints KINETIQ cannot enforce, and never proxies editing or arbitrary Luau execution tools. Connection is explicit through `kinetiq_roblox_studio_connect`; no Studio process is spawned automatically. It requires KINETIQ to run on the same machine as Roblox Studio. The hosted Cloudflare Worker does not register or reach this adapter. CI uses an injected fake client and does not launch Roblox Studio. Phase 7 remains open until all automated checks pass and a manual Studio session is verified.
+The first Roblox Studio adapter is an opt-in local stdio client for the official built-in Studio MCP server. It launches only the documented Windows or macOS installation path, registers only a fixed read-only allowlist, rejects external schemas containing constraints KINETIQ cannot enforce, and never proxies editing or arbitrary Luau execution tools. Connection is explicit through `kinetiq_roblox_studio_connect`; no Studio process is spawned automatically. It requires KINETIQ to run on the same machine as Roblox Studio. The hosted Cloudflare Worker does not register or reach this adapter. CI uses an injected fake client and does not launch Roblox Studio. Phase 7 automated checks pass. A real Roblox Studio installation and live session still require manual verification.
 
 ## Next phase
 
 Phase 8 will add normalized observations from allowed Studio state and console calls, with strict response-size limits and no write operations.
+
+
+## Phase 8 implementation scope
+
+`kinetiq_roblox_studio_observe` calls only the read-only `get_studio_state` and `get_console_output` tools when their installed schemas accept `studio_id` without other required arguments. It returns a timestamped snapshot with separate state/console entries and an `unavailable` list when an observation cannot be safely requested. Each upstream response and the combined snapshot are bounded. It does not capture screenshots or change the place. Phase 8 remains open until CI passes.
