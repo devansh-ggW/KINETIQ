@@ -1,8 +1,9 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "kinetiq-website",
+  "name": "kinetiq-mcp",
   "main": "./cloudflare/worker.ts",
   "compatibility_date": "2026-12-31",
+  "previews": {},
   "assets": {
     "directory": "./website/site",
     "binding": "ASSETS",
